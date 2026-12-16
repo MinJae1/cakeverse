@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>포크와 케이크</title>
-<meta name="claude:search" content="포크와 케이크는 여러 명이 같은 링크에 접속해 함께 하는 온라인 마피아류 추리 게임입니다. 진행자 한 명이 방을 열면 6~16명이 참가해 포크, 여러 종류의 케이크, 일반인 역할을 무작위로 받고 밤에는 몰래 능력을 쓰고 낮에는 대화와 투표로 검사할 사람을 고릅니다. 초콜릿색 밤 화면과 딸기우유색 낮 화면, 번호가 적힌 접시 모양 좌석판으로 이루어져 있습니다.">
+<meta name="claude:search" content="포크와 케이크는 여러 명이 같은 링크에 접속해 함께 하는 온라인 마피아류 추리 게임입니다. 진행자 한 명이 방을 열면 6~16명이 참가해 포크, 여러 종류의 케이크, 일반인 역할을 무작위로 받고 밤에는 몰래 능력을 쓰고 낮에는 대화와 투표로 검사할 사람을 고릅니다. 베이지 바탕에 회색 포인트 색, 밤에는 조금 더 짙은 베이지 화면, 번호가 적힌 접시 모양 좌석판으로 이루어져 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#24140f;--bg2:#301b14;--card:#3b241b;--ink:#fdeef1;--mute:#d6b6ae;--line:#5c3a2d;--pink:#ff6f9c;--pinkd:#e0457a;--mint:#bfe39a;--cream:#ffe7cc;--plate:#fff6ee;--plateInk:#3a1d14}
-body[data-ph=day],body[data-ph=vote]{--bg:#ffe3ea;--bg2:#ffd2de;--card:#fff5f7;--ink:#3a1d14;--mute:#7d5248;--line:#f2b8c8;--pinkd:#c8336a;--mint:#4f7d2a}
+:root{color-scheme:light;--bg:#f9f0dc;--bg2:#f2e6cb;--card:#fffaee;--ink:#2e2a25;--mute:#7a7166;--line:#e2d4b6;--pink:#6e6a64;--pinkd:#4f4b46;--mint:#9a958d;--plate:#fffdf7;--plateInk:#2e2a25}
+body[data-ph=night]{--bg:#ede1c4;--bg2:#e4d5b4;--card:#f8efdc;--line:#d6c49f}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;transition:background .6s}
@@ -18,7 +18,7 @@ h1,h2,.num,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
 h2{font-size:21px;margin:0 0 8px}
 button,select,input{font:inherit;font-size:16px}
-button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--pink);color:#2a0f17;font-weight:700;cursor:pointer}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--pink);color:#fff;font-weight:700;cursor:pointer}
 button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
 button:disabled{opacity:.45;cursor:default}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
@@ -30,20 +30,19 @@ label{display:block}
 .brand{flex:1 1 220px}
 .sub{margin:4px 0 0;color:var(--mute);font-weight:500}
 .timer{font-family:Jua,sans-serif;font-size:40px;line-height:1;color:var(--pinkd)}
-body:not([data-ph=day]):not([data-ph=vote]) .timer{color:var(--pink)}
 .conn{font-size:14px;color:var(--mute)}
 .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;padding-block:24px;max-width:1240px;margin:0 auto}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .board{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px;margin-bottom:22px}
-.plate{position:relative;aspect-ratio:1;border-radius:50%;background:var(--plate);color:var(--plateInk);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 7px #f3dccd,inset 0 0 0 9px #e9c6b3,0 6px 0 rgba(0,0,0,.25);text-align:center;padding:8px}
+.plate{position:relative;aspect-ratio:1;border-radius:50%;background:var(--plate);color:var(--plateInk);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 7px #efe4cc,inset 0 0 0 9px #ddd0b3,0 6px 0 rgba(80,64,40,.14);text-align:center;padding:8px}
 .plate .num{font-size:34px;line-height:1}
 .plate .nick{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:6px}
-.plate.me{box-shadow:inset 0 0 0 7px #f3dccd,inset 0 0 0 9px #e9c6b3,0 0 0 4px var(--pink),0 6px 0 rgba(0,0,0,.25)}
+.plate.me{box-shadow:inset 0 0 0 7px #efe4cc,inset 0 0 0 9px #ddd0b3,0 0 0 4px var(--pink),0 6px 0 rgba(80,64,40,.14)}
 .plate.dead{opacity:.38}
-.plate.dead::after{content:"";position:absolute;inset:18%;background:linear-gradient(45deg,transparent 46%,#8a2b2b 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#8a2b2b 46% 54%,transparent 54%)}
+.plate.dead::after{content:"";position:absolute;inset:18%;background:linear-gradient(45deg,transparent 46%,#5a5650 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#5a5650 46% 54%,transparent 54%)}
 .plate.jail{background:repeating-linear-gradient(90deg,var(--plate) 0 12px,#6b6b6b 12px 16px)}
 .tag{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;background:var(--pinkd);color:#fff;border-radius:999px;padding:1px 8px;white-space:nowrap}
-.tag.ok{background:#4f7d2a}
+.tag.ok{background:#8f8a82}
 .panel,.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
 .panel{display:grid;gap:14px}
 .panel p{margin:0}
@@ -56,7 +55,6 @@ body:not([data-ph=day]):not([data-ph=vote]) .timer{color:var(--pink)}
 .log.rev{flex-direction:column}
 .role{display:grid;gap:6px}
 .role .big{font-size:30px;line-height:1.1;color:var(--pinkd)}
-body:not([data-ph=day]):not([data-ph=vote]) .role .big{color:var(--pink)}
 .mute{color:var(--mute);font-size:14px}
 .check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg2);cursor:pointer}
 .check input{width:22px;height:22px;flex:none;margin-top:2px}
@@ -66,8 +64,7 @@ body:not([data-ph=day]):not([data-ph=vote]) .role .big{color:var(--pink)}
 .chat form{display:flex;gap:8px}
 .chat form input{flex:1}
 .types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.err{color:#ff8a8a;font-weight:700}
-body[data-ph=day] .err,body[data-ph=vote] .err{color:#b3261e}
+.err{color:#a8321f;font-weight:700}
 .big-msg{font-family:Jua,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1.1}
 .hostbar{border-top:2px dashed var(--line);padding-top:12px;display:grid;gap:10px}
 .rules{padding-block:8px 40px;max-width:1240px;margin:0 auto}
@@ -80,7 +77,7 @@ body[data-ph=day] .err,body[data-ph=vote] .err{color:#b3261e}
 </head>
 <body data-ph="lobby">
 <header class="band top">
-  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40 L44 22 L56 40 Z" fill="#ffe7cc"/><path d="M8 40 L56 40 L56 54 L8 54 Z" fill="#ff8fb1"/><path d="M8 46 L56 46" stroke="#fff" stroke-width="3"/><path d="M8 40 L44 22 L56 40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="20" r="6" fill="#e0245e"/><path d="M40 14 q2 -5 6 -6" stroke="#4f7d2a" stroke-width="2" fill="none"/><path d="M20 4 v14 M15 4 v9 q0 6 5 6 q5 0 5 -6 v-9 M20 19 v18" stroke="#d9d9d9" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40 L44 22 L56 40 Z" fill="#fff6e3"/><path d="M8 40 L56 40 L56 54 L8 54 Z" fill="#e6d3ae"/><path d="M8 46 L56 46" stroke="#fff" stroke-width="3"/><path d="M8 40 L44 22 L56 40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="20" r="6" fill="#6e6a64"/><path d="M40 14 q2 -5 6 -6" stroke="#9a958d" stroke-width="2" fill="none"/><path d="M20 4 v14 M15 4 v9 q0 6 5 6 q5 0 5 -6 v-9 M20 19 v18" stroke="#8f8a82" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
   <div class="brand"><h1>포크와 케이크</h1><p class="sub" id="phaseLine">로비</p></div>
   <div class="timer" id="timer" aria-live="off"></div>
   <div class="conn" id="conn">연결 중…</div>
