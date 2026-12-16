@@ -5,12 +5,30 @@
 
 원작 규칙 만든이: 여시는 이사중 내별빛
 
-## 플레이
+## Render에 배포하기
 
-- 플레이 링크: https://claude.ai/artifact/PW8b8RroYf5sJ8QCkGjG3o
-- 이 페이지의 온라인 연결은 claude.ai 아티팩트의 `room` 기능을 사용합니다. `index.html`을 다른 곳(GitHub Pages 등)에 올리거나 로컬에서 열면 화면은 보이지만 "오프라인"으로 표시되고 다른 사람과 연결되지 않습니다.
+1. [Render](https://render.com)에서 **New → Web Service**를 누르고 이 저장소를 연결합니다.
+2. 설정
+   - Runtime: Node
+   - Build Command: `npm install`
+   - Start Command: `node server.js`
+   - Instance Type: Free
+3. 배포가 끝나면 나오는 주소(`https://….onrender.com`)를 친구들에게 보내면 됩니다.
+
+- 여러 팀이 따로 하려면 주소 뒤에 `?room=이름`을 붙이세요 (예: `…onrender.com/?room=friday`).
+- 무료 요금제는 15분 동안 접속이 없으면 잠들고, 다음 접속 때 깨어나는 데 1분쯤 걸립니다.
+
+## 로컬에서 실행
+
+```
+npm install
+npm start
+```
+
+http://localhost:3000 에서 열립니다 (`PORT` 환경 변수로 변경 가능).
 
 ## 구조
 
-- `index.html` 하나로 되어 있습니다 (HTML/CSS/JS).
-- 진행자 브라우저가 판정을 계산하고, 각 플레이어의 비밀 정보와 밤 행동은 ECDH(P-256) + AES-GCM으로 암호화해 주고받습니다.
+- `index.html` — 게임 화면과 규칙 판정 전부. 진행자 브라우저가 판정을 계산하고, 각 플레이어의 비밀 정보와 밤 행동은 ECDH(P-256) + AES-GCM으로 암호화해 주고받습니다.
+- `server.js` — 페이지를 보여 주고 같은 방 사람들끼리 메시지를 중계만 합니다. 역할 정보는 서버도 볼 수 없습니다. 처음 진행을 맡은 사람이 나갈 때까지 다른 사람은 진행자가 될 수 없습니다.
+- 같은 `index.html`은 claude.ai 아티팩트에서도 동작합니다: https://claude.ai/artifact/PW8b8RroYf5sJ8QCkGjG3o

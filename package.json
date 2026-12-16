@@ -1,0 +1,16 @@
+{
+  "name": "cakeverse",
+  "version": "1.0.0",
+  "description": "포크와 케이크 — 온라인 마피아류 추리 게임",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

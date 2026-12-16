@@ -335,7 +335,7 @@ function saveHost(){if(H)LS.set('fc_host',{keys:H.keys,G:H.G})}
 function hostPush(){if(!H)return;saveHost();clearTimeout(pushT);pushT=setTimeout(hostBroadcast,120)}
 async function hostBroadcast(){
   if(!H||!room)return;const G=H.G;
-  try{await room.emit('pub',pubState())}catch(e){if(e&&e.code==='not_permitted'){H=null;LS.del('fc_host');hostErr='진행은 이 페이지의 편집 권한(편집자 이상)이 있는 사람만 맡을 수 있어요.';render()}return}
+  try{await room.emit('pub',pubState())}catch(e){if(e&&e.code==='not_permitted'){H=null;LS.del('fc_host');hostErr=room.ws?'이미 다른 사람이 진행을 맡고 있어요.':'진행은 이 페이지의 편집 권한(편집자 이상)이 있는 사람만 맡을 수 있어요.';render()}return}
   for(const s of G.seats||[]){
     const st=privState(s),js=JSON.stringify(st);let c=H.box[s.pid];
     if(!c||c.js!==js){try{c={js,box:await seal(await keyFor(H.keys.priv,s.pk),st)};H.box[s.pid]=c}catch(e){continue}}
@@ -502,7 +502,7 @@ function renderPanel(){
   else if(!me.nick){h=`<p class="big-msg">닉네임을 정해 주세요</p><form id="nickF" class="row"><input id="nickIn" type="text" maxlength="12" placeholder="최대 12자" autocomplete="off"><button>입장</button></form>`}
   else if(!inGame()){
     h=`<p class="big-msg">${join?'참가 신청 완료!':'게임에 참가할까요?'}</p><p>${esc(me.nick)} 님으로 접속 중. ${P?'진행자가 시작하면 비밀 역할이 배정됩니다.':'아직 진행자가 없어요. 한 사람이 진행을 맡아야 게임을 열 수 있어요.'}</p>
-    <div class="row"><button id="b_join" ${join?'class="ghost"':''}>${join?'참가 취소':'참가하기'}</button><button id="b_nick" class="ghost">닉네임 변경</button>${!P&&!H?'<button id="b_host" class="ghost">진행 맡기</button>':''}</div>${hostErr?`<p class="err">${esc(hostErr)}</p>`:''}${resumeBox()}`;
+    <div class="row"><button id="b_join" ${join?'class="ghost"':''}>${join?'참가 취소':'참가하기'}</button><button id="b_nick" class="ghost">닉네임 변경</button>${!P&&!H?'<button id="b_host" class="ghost">진행 맡기</button>':''}</div>${hostErr?`<p class="err">${esc(hostErr)}</p>`:''}${room.ws?`<p class="mute">친구에게 이 주소를 보내세요: ${esc(location.href)} — 여러 팀이 따로 하려면 주소 뒤에 ?room=이름 을 붙이세요.</p>`:''}${resumeBox()}`;
   }else if(P.phase==='end'){
     const r=(P.rev||[]).map(([n,l,t])=>`<li><b>${n}번</b> ${esc(((P.seats.find(x=>x.n===n)||{}).nick)||'')} — ${esc(l)}</li>`).join('');
     const mine=s&&(P.rev||[]).find(x=>x[0]===s.n);
@@ -576,6 +576,38 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='nickF')return;e.preventDefault();
   const v=$('#nickIn').value.trim().slice(0,12);if(!v)return;me.nick=v;saveMe();myPresence();render();
 });
+/* 자체 서버(server.js) 연결: claude.ai 밖에서 열렸을 때 room과 같은 모양으로 동작 */
+function wsRoom(){
+  const rname=new URLSearchParams(location.search).get('room')||'main';
+  let ws=null,myPeer=null,pres={},conn=false,seq=0,snap=Object.freeze([]);
+  const peersMap=new Map(),tl={},pl=[],cl=[],acks=new Map();
+  const mk=(peer,presence)=>Object.freeze({peer,by:null,isMe:peer===myPeer,sameTab:peer===myPeer,kind:'viewer',guest:false,presence:presence||{},updatedAt:Date.now()});
+  const firePeers=joined=>{snap=Object.freeze([...peersMap.values()]);for(const f of pl){try{f({peers:snap,joined,left:[],updated:[]})}catch(e){}}};
+  const fireConn=c=>{conn=c;for(const f of cl){try{f(c)}catch(e){}}};
+  const raw=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+  function connect(){
+    ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+encodeURIComponent(rname));
+    ws.onmessage=e=>{
+      let m;try{m=JSON.parse(e.data)}catch(x){return}
+      if(m.t==='hello'){myPeer=m.peer;peersMap.clear();for(const p of m.peers||[])peersMap.set(p.peer,mk(p.peer,p.presence));peersMap.set(myPeer,mk(myPeer,pres));raw({t:'presence',p:pres});fireConn(true);firePeers([...peersMap.values()])}
+      else if(m.t==='p'){const j=!peersMap.has(m.peer);const p=mk(m.peer,m.peer===myPeer?pres:m.presence);peersMap.set(m.peer,p);firePeers(j?[p]:[])}
+      else if(m.t==='left'){peersMap.delete(m.peer);firePeers([])}
+      else if(m.t==='msg'){const msg={peer:m.peer,by:null,isMe:m.peer===myPeer,sameTab:m.peer===myPeer,kind:'viewer',guest:false,topic:m.topic,data:m.data};for(const f of tl[m.topic]||[]){try{f(msg)}catch(x){}}}
+      else if(m.t==='ack'){const a=acks.get(m.id);if(a){acks.delete(m.id);m.ok?a.res():a.rej({code:m.code||'upstream_error'})}}
+    };
+    ws.onclose=()=>{fireConn(false);for(const a of acks.values())a.rej({code:'upstream_error'});acks.clear();setTimeout(connect,2000)};
+  }
+  connect();
+  return{ws:true,name:rname,
+    emit(topic,data){if(!conn)return Promise.resolve();const id=++seq;return new Promise((res,rej)=>{acks.set(id,{res,rej});raw({t:'emit',id,topic,data})})},
+    on(t,f){(tl[t]=tl[t]||[]).push(f);return()=>{tl[t]=tl[t].filter(x=>x!==f)}},
+    presence(patch){const n={...pres};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=patch[k]}pres=n;if(myPeer){peersMap.set(myPeer,mk(myPeer,pres));firePeers([])}raw({t:'presence',p:pres});return Promise.resolve()},
+    peers:()=>snap,
+    onPeers(f){pl.push(f);return()=>{}},
+    onConnection(f){cl.push(f);setTimeout(()=>f(conn),0);return()=>{}},
+    connected:()=>conn};
+}
+
 let lastPh=null;
 function watchPhase(){if(P&&P.ph!==lastPh){lastPh=P.ph;draft={};if(sentPh!==P.ph)sentPh=null;panelKey=''}}
 
@@ -584,8 +616,10 @@ async function start(){
   if(!me.keys){try{me.keys=await genKeys();saveMe()}catch(e){}}
   render();
   try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}
+  if(!room&&!window.claude&&/^https?:$/.test(location.protocol)&&'WebSocket' in window)room=wsRoom();
   if(!room){$('#conn').textContent='오프라인';render();return}
-  room.onConnection(c=>{$('#conn').textContent=c?'온라인 · 연결됨':'연결 끊김 — 다시 연결 중…'},()=>{$('#conn').textContent='연결할 수 없음'});
+  const where=room.ws&&room.name!=='main'?` · 방 ${room.name}`:'';
+  room.onConnection(c=>{$('#conn').textContent=c?'온라인 · 연결됨'+where:'연결 끊김 — 다시 연결 중…'},()=>{$('#conn').textContent='연결할 수 없음'});
   room.on('pub',m=>{if(m.kind!=='viewer')return;onPub(m).then(()=>{watchPhase();render()})});
   room.on('pm',m=>{if(m.kind!=='viewer')return;onPm(m)});
   room.onPeers(ch=>{if(H&&ch.joined&&ch.joined.length)hostPush();onPeers()});
