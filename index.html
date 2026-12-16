@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포크와 케이크</title>
+<meta name="claude:search" content="포크와 케이크는 여러 명이 같은 링크에 접속해 함께 하는 온라인 마피아류 추리 게임입니다. 진행자 한 명이 방을 열면 6~16명이 참가해 포크, 여러 종류의 케이크, 일반인 역할을 무작위로 받고 밤에는 몰래 능력을 쓰고 낮에는 대화와 투표로 검사할 사람을 고릅니다. 초콜릿색 밤 화면과 딸기우유색 낮 화면, 번호가 적힌 접시 모양 좌석판으로 이루어져 있습니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#24140f;--bg2:#301b14;--card:#3b241b;--ink:#fdeef1;--mute:#d6b6ae;--line:#5c3a2d;--pink:#ff6f9c;--pinkd:#e0457a;--mint:#bfe39a;--cream:#ffe7cc;--plate:#fff6ee;--plateInk:#3a1d14}
+body[data-ph=day],body[data-ph=vote]{--bg:#ffe3ea;--bg2:#ffd2de;--card:#fff5f7;--ink:#3a1d14;--mute:#7d5248;--line:#f2b8c8;--pinkd:#c8336a;--mint:#4f7d2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;transition:background .6s}
+@media (prefers-reduced-motion:reduce){body{transition:none}}
+h1,h2,.num,.big{font-family:Jua,"Noto Sans KR",sans-serif;font-weight:400}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0}
+h2{font-size:21px;margin:0 0 8px}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--pink);color:#2a0f17;font-weight:700;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+select,input[type=text]{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);color:var(--ink);padding:0 12px;width:100%}
+label{display:block}
+.band{padding-inline:max(16px,4vw)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:20px 14px;background:var(--bg2);border-bottom:2px solid var(--line)}
+.top svg{width:64px;height:64px;flex:none}
+.brand{flex:1 1 220px}
+.sub{margin:4px 0 0;color:var(--mute);font-weight:500}
+.timer{font-family:Jua,sans-serif;font-size:40px;line-height:1;color:var(--pinkd)}
+body:not([data-ph=day]):not([data-ph=vote]) .timer{color:var(--pink)}
+.conn{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;padding-block:24px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:14px;margin-bottom:22px}
+.plate{position:relative;aspect-ratio:1;border-radius:50%;background:var(--plate);color:var(--plateInk);display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 0 0 7px #f3dccd,inset 0 0 0 9px #e9c6b3,0 6px 0 rgba(0,0,0,.25);text-align:center;padding:8px}
+.plate .num{font-size:34px;line-height:1}
+.plate .nick{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-inline:6px}
+.plate.me{box-shadow:inset 0 0 0 7px #f3dccd,inset 0 0 0 9px #e9c6b3,0 0 0 4px var(--pink),0 6px 0 rgba(0,0,0,.25)}
+.plate.dead{opacity:.38}
+.plate.dead::after{content:"";position:absolute;inset:18%;background:linear-gradient(45deg,transparent 46%,#8a2b2b 46% 54%,transparent 54%),linear-gradient(-45deg,transparent 46%,#8a2b2b 46% 54%,transparent 54%)}
+.plate.jail{background:repeating-linear-gradient(90deg,var(--plate) 0 12px,#6b6b6b 12px 16px)}
+.tag{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:700;background:var(--pinkd);color:#fff;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.tag.ok{background:#4f7d2a}
+.panel,.card{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px}
+.panel{display:grid;gap:14px}
+.panel p{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row>*{flex:1 1 160px}
+.row>button{flex:0 0 auto}
+.side{display:grid;gap:16px;align-content:start}
+.log{margin:0;padding-left:20px;max-height:300px;overflow:auto;display:flex;flex-direction:column-reverse}
+.log li{margin:3px 0}
+.log.rev{flex-direction:column}
+.role{display:grid;gap:6px}
+.role .big{font-size:30px;line-height:1.1;color:var(--pinkd)}
+body:not([data-ph=day]):not([data-ph=vote]) .role .big{color:var(--pink)}
+.mute{color:var(--mute);font-size:14px}
+.check{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--bg2);cursor:pointer}
+.check input{width:22px;height:22px;flex:none;margin-top:2px}
+.chat #chatList{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.chat .m b{margin-right:6px}
+.chat .m.ghost{color:var(--mute);font-style:italic}
+.chat form{display:flex;gap:8px}
+.chat form input{flex:1}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.err{color:#ff8a8a;font-weight:700}
+body[data-ph=day] .err,body[data-ph=vote] .err{color:#b3261e}
+.big-msg{font-family:Jua,sans-serif;font-size:clamp(28px,4vw,40px);line-height:1.1}
+.hostbar{border-top:2px dashed var(--line);padding-top:12px;display:grid;gap:10px}
+.rules{padding-block:8px 40px;max-width:1240px;margin:0 auto}
+.rules details{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:14px 18px}
+.rules summary{cursor:pointer;font-family:Jua,sans-serif;font-size:21px}
+.rules dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 14px}
+.rules dt{font-weight:700}.rules dd{margin:0}
+@media(max-width:600px){.rules dl{grid-template-columns:minmax(0,1fr)}.rules dd{margin-bottom:8px}}
+</style>
+</head>
+<body data-ph="lobby">
+<header class="band top">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 40 L44 22 L56 40 Z" fill="#ffe7cc"/><path d="M8 40 L56 40 L56 54 L8 54 Z" fill="#ff8fb1"/><path d="M8 46 L56 46" stroke="#fff" stroke-width="3"/><path d="M8 40 L44 22 L56 40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="40" cy="20" r="6" fill="#e0245e"/><path d="M40 14 q2 -5 6 -6" stroke="#4f7d2a" stroke-width="2" fill="none"/><path d="M20 4 v14 M15 4 v9 q0 6 5 6 q5 0 5 -6 v-9 M20 19 v18" stroke="#d9d9d9" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>
+  <div class="brand"><h1>포크와 케이크</h1><p class="sub" id="phaseLine">로비</p></div>
+  <div class="timer" id="timer" aria-live="off"></div>
+  <div class="conn" id="conn">연결 중…</div>
+</header>
+<main class="band grid">
+  <section>
+    <div id="board" class="board"></div>
+    <div id="panel" class="panel"><p>불러오는 중…</p></div>
+  </section>
+  <aside class="side">
+    <div id="me" class="card role"><h2>내 역할</h2><p class="mute">게임이 시작되면 여기에 비밀 역할이 보입니다. 다른 사람에게는 보이지 않아요.</p></div>
+    <div class="card"><h2>공지</h2><ol id="pubLog" class="log rev"></ol></div>
+    <div class="card"><h2>내 비밀 기록</h2><ol id="privLog" class="log rev"></ol></div>
+    <div class="card chat"><h2>대화</h2><div id="chatList"></div><form id="chatForm"><input id="chatIn" type="text" maxlength="120" placeholder="메시지" autocomplete="off"><button id="chatBtn">보내기</button></form><p id="chatNote" class="mute"></p></div>
+  </aside>
+</main>
+<section class="band rules">
+  <details>
+    <summary>규칙 요약</summary>
+    <p>만든이: 여시는 이사중 내별빛 · 6~16명 · 밤 → 낮 순서 · 낮 토론 5분(연장 없음) 후 검사할 번호를 투표합니다. 모든 케이크가 죽으면 포크 승, 모든 포크가 죽거나 체포되면 케이크 승.</p>
+    <dl id="ruleList"></dl>
+    <p class="mute">이 페이지에서 정한 세부 처리: 밤은 90초(모두 제출하면 바로 넘어감), 투표는 60초. 투표 동률이면 검사 없이 밤으로. 과일 케이크의 복사 능력은 두 번째 밤부터 쓸 수 있고, 녹차·당근·초코 같은 1회 능력도 같은 규칙. 사망 공지에는 정체가 나오지 않으며, 게임이 끝나면 모두 공개됩니다.</p>
+  </details>
+</section>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,8);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length;
+
+const CAKES={
+  green:{name:'녹차 케이크',d:'단 하루, 관찰한 번호를 지목한 번호들을 전체 공지합니다. 낮 검사에서 1회 일반인으로 나옵니다.'},
+  choco:{name:'초코 케이크',d:'단 하루, 한 명의 입을 막아 낮 토론을 금지합니다. 초코 케이크를 먹은 포크는 다음 밤을 쉽니다.'},
+  fruit:{name:'과일 케이크',d:'첫 밤에 다른 케이크의 특수 능력 하나를 골라 복사합니다. (디스플레이 복사 시 수동 보호 2회, 녹차 복사 시 공지만 가능하고 검사엔 케이크로 나옴)'},
+  crepe:{name:'크레이프 케이크',d:'층층이 쌓여 한 번에 죽지 않습니다. 첫 공격은 알림 없이 버팁니다.'},
+  birthday:{name:'생일 케이크',d:'포크에게 먹히면 포크에 대한 힌트가 공개됩니다.'},
+  display:{name:'디스플레이 케이크',d:'매일 밤 한 명을 보호하며 관찰합니다. 같은 번호 연속 보호 금지, 자기 보호는 2번까지.'},
+  carrot:{name:'당근 케이크',d:'단 하루, 자기 자신을 관찰하면 나를 보는 번호들의 정체를 알게 됩니다. 모든 케이크가 당근 케이크의 번호를 압니다.'}
+};
+const TYPES=Object.keys(CAKES);
+const ROLE_TEXT={
+  fork:'밤마다 숨은 케이크를 찾아 먹습니다. 케이크를 지목하면 그 맛을 느낍니다. 정해진 밤 동안 연속으로 식사를 못 하면 굶어 죽습니다.',
+  cake:'매일 밤 한 명을 관찰해 그를 노린 번호들을 확인합니다(자기 자신도 가능, 본인 번호 제외 알림).',
+  normal:'포크의 첫 공격엔 죽지 않지만 두 번째 공격엔 죽습니다. 딱 한 번 누군가의 정체를 확인할 수 있습니다. 포크를 찾으면 포크가 되고, 생일 케이크를 찾으면 그 번호가 전체 공지됩니다.'
+};
+const NIGHT_MS=90000,DAY_MS=300000,VOTE_MS=60000;
+
+$('#ruleList').innerHTML=[['포크',ROLE_TEXT.fork+' 1명이면 3밤, 2명이면 2밤, 일반인에서 된 포크는 2밤. 포크 2명은 서로 번호를 압니다.'],['케이크 (공통)',ROLE_TEXT.cake],...TYPES.map(t=>[CAKES[t].name,CAKES[t].d]),['일반인',ROLE_TEXT.normal+' 시작할 때 포크/케이크 중 한 팀에 베팅(자동 배정)하고 그 팀이 이기면 함께 이깁니다. 포크가 된 뒤 포크에게 지목되면 둘 다 죽습니다. 일반인의 행동은 밤의 맨 마지막에 처리됩니다.']].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
+
+/* ---------- crypto ---------- */
+const SUB=globalThis.crypto&&crypto.subtle;
+const b64=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function genKeys(){const k=await SUB.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);const pub=await SUB.exportKey('jwk',k.publicKey);return{pub:{x:pub.x,y:pub.y},priv:await SUB.exportKey('jwk',k.privateKey)}}
+const keyCache=new Map();
+function keyFor(priv,pk){const id=priv.d+'|'+pk.x+pk.y;if(!keyCache.has(id))keyCache.set(id,(async()=>{const a=await SUB.importKey('jwk',priv,{name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);const b=await SUB.importKey('jwk',{kty:'EC',crv:'P-256',x:pk.x,y:pk.y,ext:true},{name:'ECDH',namedCurve:'P-256'},false,[]);return SUB.deriveKey({name:'ECDH',public:b},a,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})());return keyCache.get(id)}
+async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await SUB.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}}
+async function unseal(key,box){const pt=await SUB.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key,ub64(box.ct));return JSON.parse(new TextDecoder().decode(pt))}
+
+/* ---------- host engine ---------- */
+let H=null; // {keys,G,box,seen,auto}
+const G_=()=>H&&H.G;
+const has=(s,ab)=>s.type===ab||s.copy===ab;
+const seat=n=>G_().seats.find(s=>s.n===n);
+const phId=()=>{const G=G_();return G.phase==='lobby'?'l':G.phase==='end'?'e':G.phase[0]+G.day};
+const shortLabel=s=>s.role==='fork'?'포크':s.role==='cake'?CAKES[s.type].name:'일반인';
+const fullLabel=s=>s.role==='fork'?(s.acq?'포크 (일반인에서 변함)':'포크'):s.role==='cake'?CAKES[s.type].name+(s.copy?` (${CAKES[s.copy].name} 복사)`:''):`일반인 (${s.bet==='fork'?'포크':'케이크'} 베팅)`;
+const team=s=>s.role==='normal'?s.bet:s.role;
+function plog(s,t){s.plog.push(`${H.G.day}일차 · ${t}`)}
+function publog(t){H.G.log.push(t)}
+
+function hostStartWith(players,cfg){
+  const N=players.length;
+  if(N<6||N>16)return`참가자가 ${N}명입니다. 6~16명이어야 시작할 수 있어요.`;
+  const forks=cfg.forks==='auto'?(N<=7?1:2):+cfg.forks;
+  const types=cfg.types.filter(t=>TYPES.includes(t));
+  const cakes=types.length,normals=N-forks-cakes;
+  if(cakes<1||cakes>7)return'케이크 종류를 1~7개 골라 주세요.';
+  if(normals<2||normals>7)return`지금 구성이면 일반인이 ${normals}명이에요. 일반인은 2~7명이 되도록 케이크 종류 수를 조정해 주세요 (참가 ${N}명, 포크 ${forks}명).`;
+  if(N<=7&&forks>1)return'7명까지는 포크가 1명입니다.';
+  const roles=shuffle([...Array(forks)].map(()=>({role:'fork'})).concat(types.map(t=>({role:'cake',type:t})),[...Array(normals)].map(()=>({role:'normal'}))));
+  const bets=shuffle([...Array(normals)].map((_,i)=>i<Math.ceil(normals/2)?'cake':'fork'));
+  const ps=shuffle(players.slice());
+  const lim=forks===1?3:2;
+  const seats=ps.map((p,i)=>{const r=roles[i];return{n:i+1,pid:p.pid,nick:p.nick,pk:p.pk,role:r.role,type:r.type||null,acq:false,alive:true,jail:false,hits:0,layers:r.type==='crepe'?1:0,hunger:0,limit:lim,restNow:false,restNext:false,used:{},selfLeft:2,lastProt:null,heals:0,copy:null,bet:r.role==='normal'?bets.pop():null,partner:null,plog:[]}});
+  const fk=seats.filter(s=>s.role==='fork');if(fk.length===2){fk[0].partner=fk[1].n;fk[1].partner=fk[0].n}
+  const present=types.filter(t=>t!=='fruit');
+  H.G={gid:H.G.gid,phase:'night',day:1,deadline:0,seats,log:[],subs:{},sil:0,win:null,cnt:[cakes,forks,normals],copyOpts:present.length?present:TYPES.filter(t=>t!=='fruit'),carrot:(seats.find(s=>s.type==='carrot')||{}).n||0};
+  const G=H.G;
+  for(const s of seats){
+    plog(s,`당신은 ${shortLabel(s)}입니다.`);
+    if(s.role==='fork')plog(s,s.partner?`다른 포크는 ${s.partner}번입니다. 2밤 연속 굶으면 죽습니다.`:'3밤 연속 굶으면 죽습니다.');
+    if(s.role==='cake'&&G.carrot&&s.type!=='carrot')plog(s,`당근 케이크는 ${G.carrot}번입니다.`);
+    if(s.role==='normal')plog(s,`${s.bet==='fork'?'포크':'케이크'} 팀에 베팅했습니다.`);
+  }
+  publog(`게임 시작 — 케이크 ${cakes}명, 포크 ${forks}명 (일반인 ${normals}명)`);
+  startNight(1);
+  return null;
+}
+function startNight(k){const G=H.G;G.phase='night';G.day=k;G.subs={};G.sil=0;G.deadline=Date.now()+NIGHT_MS;publog(`— ${k}번째 밤이 되었습니다.`)}
+function startDay(){const G=H.G;G.phase='day';G.subs={};G.deadline=Date.now()+DAY_MS;publog(`— ${G.day}일차 낮, 토론 5분.`)}
+function startVote(){const G=H.G;G.phase='vote';G.subs={};G.deadline=Date.now()+VOTE_MS;publog('— 검사실 투표를 시작합니다.')}
+
+function resolveNight(){
+  const G=H.G,k=G.day,alive=G.seats.filter(s=>s.alive);
+  const ok=t=>{const v=G.seats.find(s=>s.n===t);return v&&v.alive?v:null};
+  const tg={};const mark=(a,t)=>{(tg[t]=tg[t]||new Set()).add(a)};
+  const prot=new Set(),forks=[],obs=[],checks=[],green=[],eyes=[];let sil=0;
+  for(const s of alive){
+    const a=G.subs[s.pid]||{};const t=+a.t||0;
+    if(s.role==='fork'){
+      if(s.restNow){plog(s,'포만감에 이번 밤은 쉬었습니다.');continue}
+      if(ok(t)&&t!==s.n&&t!==s.partner){forks.push([s,t]);mark(s.n,t)}else plog(s,'아무도 지목하지 않았습니다.');
+    }else if(s.role==='cake'){
+      let ot=ok(t)?t:0;
+      if(s.type==='display'&&ot){
+        if(ot===s.lastProt||(ot===s.n&&s.selfLeft<=0))ot=0;
+        else{prot.add(ot);if(ot===s.n)s.selfLeft--;}
+        s.lastProt=ot||null;
+      }else if(s.type==='display')s.lastProt=null;
+      if(s.copy==='display'){
+        if(a.heal&&ot&&s.heals>0&&ot!==s.lastProt){prot.add(ot);s.heals--;s.lastProt=ot}else s.lastProt=null;
+      }
+      if(ot){mark(s.n,ot);obs.push([s,ot])}
+      if(has(s,'green')&&!s.used.green&&a.green&&ot){s.used.green=1;green.push([s,ot])}
+      if(has(s,'carrot')&&!s.used.carrot&&a.carrot&&ot===s.n){s.used.carrot=1;eyes.push(s)}
+      if(has(s,'choco')&&!s.used.choco&&ok(+a.sil)){s.used.choco=1;sil=+a.sil;mark(s.n,sil);plog(s,`${sil}번의 입을 막았습니다.`)}
+      if(s.type==='fruit'&&!s.copy&&k===1&&G.copyOpts.includes(a.copy))s.pendCopy=a.copy;
+    }else{
+      if(!s.used.check&&ok(t)&&t!==s.n){checks.push([s,t]);mark(s.n,t)}
+    }
+  }
+  const died=[],ate=new Set();let bday=false;
+  const kill=v=>{if(v.alive){v.alive=false;died.push(v.n)}};
+  for(const [f,t] of forks){
+    const v=seat(t);
+    if(v.role==='fork'){
+      if(v.acq||f.acq){kill(v);kill(f);plog(f,`${t}번도 포크였습니다… 둘 다 쓰러졌습니다.`)}
+      else plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);
+      continue;
+    }
+    if(prot.has(t)){plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);continue}
+    if(v.role==='cake'){
+      ate.add(f.n);plog(f,`${t}번은 케이크! 달콤한 맛을 느꼈습니다.`);
+      if(!v.alive)continue;
+      if(v.layers>0){v.layers--;continue}
+      kill(v);
+      if(has(v,'choco')){f.restNext=true;plog(f,'초코 케이크였습니다. 배가 불러 다음 밤은 쉽니다.')}
+      if(has(v,'birthday'))bday=true;
+    }else{
+      plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);
+      if(!v.alive)continue;
+      v.hits++;if(v.hits>=2)kill(v);else plog(v,'밤사이 무언가에 긁혔지만 버텼습니다. 다음엔 위험합니다.');
+    }
+  }
+  for(const s of G.seats.filter(s=>s.role==='fork'&&s.alive)){
+    if(s.restNow){s.restNow=false}
+    else{s.hunger=ate.has(s.n)?0:s.hunger+1;if(s.hunger>=s.limit){kill(s);plog(s,'굶주림을 이기지 못했습니다.')}}
+    if(s.restNext){s.restNow=true;s.restNext=false}
+  }
+  for(const [s,t] of obs){
+    if(!s.alive)continue;
+    const w=[...(tg[t]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);
+    plog(s,`${t===s.n?'나를':t+'번을'} 본 번호:${w.length?w.join(', ')+'번':'없음'}`);
+  }
+  for(const s of eyes){
+    if(!s.alive)continue;
+    const w=[...(tg[s.n]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);
+    plog(s,'눈이 마주쳤습니다 — '+(w.length?w.map(n=>`${n}번은 ${shortLabel(seat(n))}`).join(', '):'나를 본 사람이 없습니다.'));
+  }
+  const ann=[];
+  for(const [s,t] of green){const w=[...(tg[t]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);ann.push(`녹차 케이크의 공지: ${t}번을 지목한 번호는 ${w.length?w.join(', ')+'번':'없습니다'}.`)}
+  for(const s of G.seats)if(s.pendCopy){s.copy=s.pendCopy;delete s.pendCopy;if(s.copy==='crepe')s.layers=1;if(s.copy==='display')s.heals=2;plog(s,`${CAKES[s.copy].name}의 능력을 복사했습니다.`)}
+  for(const [s,t] of checks){
+    if(!s.alive)continue;
+    s.used.check=1;const v=seat(t);
+    if(v.role==='fork'){
+      plog(s,`${t}번은 포크였습니다! 당신도 포크가 되었습니다. 이제 2밤 연속 굶으면 죽습니다.`);
+      s.role='fork';s.acq=true;s.limit=2;s.hunger=0;s.restNow=false;s.restNext=false;s.bet='fork';
+    }else if(v.role==='cake'){
+      plog(s,`${t}번은 케이크입니다.`);
+      if(v.type==='birthday')ann.push(`누군가 생일 케이크를 찾아냈습니다: ${t}번은 생일 케이크입니다.`);
+    }else plog(s,`${t}번은 일반인입니다.`);
+  }
+  if(died.length)publog(`밤사이 ${died.sort((a,b)=>a-b).join(', ')}번이 사망했습니다.`);else publog('지난 밤 사망자는 없습니다.');
+  if(bday){
+    const fk=G.seats.filter(s=>s.role==='fork'&&s.alive);
+    if(fk.length){const one=fk[Math.floor(Math.random()*fk.length)];const others=shuffle(G.seats.filter(s=>s.alive&&s.role!=='fork').map(s=>s.n)).slice(0,2);publog(`생일 케이크가 먹혔습니다. 힌트: 포크는 ${[one.n,...others].sort((a,b)=>a-b).join(', ')}번 중에 있습니다.`)}
+    else publog('생일 케이크가 먹혔습니다.');
+  }
+  ann.forEach(publog);
+  if(sil&&ok(sil)){G.sil=sil;publog(`${sil}번은 초코 케이크 때문에 오늘 낮 토론에 참여할 수 없습니다.`)}
+  if(!checkWin())startDay();
+}
+function resolveVote(){
+  const G=H.G,tally={};
+  for(const s of G.seats.filter(s=>s.alive)){const v=+(G.subs[s.pid]||{}).vote||0;const t=G.seats.find(x=>x.n===v);if(t&&t.alive)tally[v]=(tally[v]||0)+1}
+  const ent=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
+  if(ent.length)publog('투표: '+ent.map(([n,c])=>`${n}번 ${c}표`).join(', '));
+  if(!ent.length||(ent[1]&&ent[1][1]===ent[0][1]))publog('표가 갈려 오늘은 검사하지 않습니다.');
+  else{
+    const v=seat(+ent[0][0]);let shown;
+    if(v.role==='fork')shown='포크';
+    else if(v.type==='green'&&!v.used.fake){v.used.fake=1;shown='일반인'}
+    else shown=v.role==='cake'?'케이크':'일반인';
+    if(v.role==='fork'){v.alive=false;v.jail=true;publog(`검사 결과 ${v.n}번은 포크입니다! 체포되었습니다.`)}
+    else publog(`검사 결과 ${v.n}번은 ${shown}입니다. 풀려납니다.`);
+  }
+  if(!checkWin())startNight(G.day+1);
+}
+function checkWin(){
+  const G=H.G;
+  const cakes=G.seats.some(s=>s.role==='cake'&&s.alive),forks=G.seats.some(s=>s.role==='fork'&&s.alive);
+  const w=!cakes?'fork':!forks?'cake':null;
+  if(!w)return false;
+  G.phase='end';G.win=w;G.deadline=0;
+  publog(w==='fork'?'모든 케이크가 사라졌습니다. 포크 팀 승리!':'모든 포크가 사라졌습니다. 케이크 팀 승리!');
+  return true;
+}
+function advance(){
+  const G=G_();if(!G)return;
+  if(G.phase==='night')resolveNight();
+  else if(G.phase==='day')startVote();
+  else if(G.phase==='vote')resolveVote();
+  else return;
+  hostPush();
+}
+
+function pubState(){
+  const G=H.G,alive=(G.seats||[]).filter(s=>s.alive);
+  const o={g:G.gid,hpk:H.keys.pub,phase:G.phase,ph:phId(),day:G.day,left:G.deadline?Math.max(0,G.deadline-Date.now()):0,
+    seats:(G.seats||[]).map(s=>({n:s.n,nick:s.nick,pid:s.pid,st:s.jail?'jail':s.alive?'alive':'dead'})),
+    sil:G.sil||0,cnt:G.cnt||null,sub:[alive.filter(s=>G.subs[s.pid]).length,alive.length],win:G.win,carrot:0,
+    rev:G.phase==='end'?G.seats.map(s=>[s.n,fullLabel(s),team(s)]):null,log:G.log.slice(-16)};
+  while(bytes(o)>3800&&o.log.length>2)o.log.shift();
+  return o;
+}
+function privState(s){
+  const G=H.G;
+  const o={g:G.gid,n:s.n,role:s.role,type:s.type,acq:s.acq,bet:s.bet,partner:s.partner,carrot:s.role==='cake'?G.carrot:0,alive:s.alive,
+    i:{hunger:s.hunger,limit:s.limit,rest:s.restNow,selfLeft:s.selfLeft,lastProt:s.lastProt,heals:s.heals,used:s.used,copy:s.copy,opts:s.type==='fruit'?G.copyOpts:null},
+    log:s.plog.slice(-20)};
+  while(bytes(o)>2600&&o.log.length>2)o.log.shift();
+  return o;
+}
+
+let pushT=0;
+function saveHost(){if(H)LS.set('fc_host',{keys:H.keys,G:H.G})}
+function hostPush(){if(!H)return;saveHost();clearTimeout(pushT);pushT=setTimeout(hostBroadcast,120)}
+async function hostBroadcast(){
+  if(!H||!room)return;const G=H.G;
+  try{await room.emit('pub',pubState())}catch(e){if(e&&e.code==='not_permitted'){H=null;LS.del('fc_host');hostErr='진행은 이 페이지의 편집 권한(편집자 이상)이 있는 사람만 맡을 수 있어요.';render()}return}
+  for(const s of G.seats||[]){
+    const st=privState(s),js=JSON.stringify(st);let c=H.box[s.pid];
+    if(!c||c.js!==js){try{c={js,box:await seal(await keyFor(H.keys.priv,s.pk),st)};H.box[s.pid]=c}catch(e){continue}}
+    room.emit('pm',{g:G.gid,to:s.pid,iv:c.box.iv,ct:c.box.ct}).catch(()=>{});
+  }
+}
+async function hostScan(){
+  const G=G_();if(!G||!G.seats||!room)return;
+  if(G.phase!=='night'&&G.phase!=='vote')return;
+  const ph=phId();let changed=false;
+  for(const p of room.peers()){
+    const pr=p.presence||{};const s=G.seats.find(x=>x.pid===pr.pid);
+    if(!s||!pr.a||pr.a.g!==G.gid||typeof pr.a.ct!=='string')continue;
+    if(H.seen[s.pid]===pr.a.ct)continue;H.seen[s.pid]=pr.a.ct;
+    try{const o=await unseal(await keyFor(H.keys.priv,s.pk),pr.a);if(o&&o.ph===phId()&&s.alive){G.subs[s.pid]=o;changed=true}}catch(e){}
+  }
+  if(!changed)return;
+  hostPush();
+  const alive=G.seats.filter(s=>s.alive);
+  if(alive.every(s=>G.subs[s.pid])&&!H.auto)H.auto=setTimeout(()=>{H.auto=null;if(G_()&&phId()===ph)advance()},1500);
+}
+function joinedPlayers(){
+  const m=new Map();
+  for(const p of room?room.peers():[]){const pr=p.presence||{};if(pr.join&&typeof pr.pid==='string'&&pr.pk&&typeof pr.pk.x==='string'&&!m.has(pr.pid))m.set(pr.pid,{pid:pr.pid,nick:String(pr.nick||'이름없음').slice(0,12),pk:{x:pr.pk.x,y:pr.pk.y}})}
+  return[...m.values()];
+}
+async function becomeHost(){
+  hostErr='';H={keys:await genKeys(),G:{gid:rid(),phase:'lobby',day:0,log:[],subs:{}},box:{},seen:{},auto:null};
+  hostPush();render();
+}
+
+/* ---------- client ---------- */
+let room=null,P=null,M=null,hostPeer=null,deadlineLocal=0,pendingPm=null,hostErr='',startErr='';
+let me=LS.get('fc_me')||{};
+if(!me.pid)me.pid=rid();
+let join=false,draft={},sentPh=null,panelKey='';
+const chat=[],chatSeen=new Set();let myChat=[];
+const cfg=LS.get('fc_cfg')||{forks:'auto',types:['carrot','display','choco','crepe']};
+const saveMe=()=>LS.set('fc_me',me);
+
+function myPresence(){if(!room||!me.keys)return;room.presence({pid:me.pid,nick:me.nick||'',pk:me.keys.pub,join}).catch(()=>{})}
+const mySeat=()=>P&&P.seats?P.seats.find(s=>s.pid===me.pid):null;
+const inGame=()=>P&&P.phase!=='lobby';
+
+async function onPub(m){
+  const d=m.data;if(!d||typeof d.g!=='string')return;
+  if(P&&P.g!==d.g){M=null;draft={};sentPh=null}
+  P=d;hostPeer=m.peer;deadlineLocal=Date.now()+(+d.left||0);
+  if(pendingPm&&pendingPm.g===d.g){const x=pendingPm;pendingPm=null;await onPm({data:x})}
+  render();
+}
+async function onPm(m){
+  const d=m.data;if(!d||d.to!==me.pid)return;
+  if(!P||P.g!==d.g||!P.hpk){pendingPm=d;return}
+  try{const o=await unseal(await keyFor(me.keys.priv,P.hpk),d);if(o.g===P.g){M=o;render()}}catch(e){}
+}
+async function sendAction(o){
+  if(!room||!P||!P.hpk)return;
+  const box=await seal(await keyFor(me.keys.priv,P.hpk),{...o,ph:P.ph});
+  await room.presence({a:{g:P.g,iv:box.iv,ct:box.ct}}).catch(()=>{});
+  sentPh=P.ph;panelKey='';render();
+}
+
+function onPeers(){
+  for(const p of room.peers()){
+    const pr=p.presence||{};if(!Array.isArray(pr.c)||typeof pr.pid!=='string')continue;
+    for(const c of pr.c.slice(-4)){
+      if(!c||typeof c.t!=='string')continue;const id=pr.pid+':'+c.i;if(chatSeen.has(id))continue;chatSeen.add(id);
+      const st=P&&P.seats?P.seats.find(s=>s.pid===pr.pid):null;
+      let cls='pub';
+      if(inGame()&&P.phase!=='end'){
+        if(!st||st.st!=='alive')cls='ghost';
+        else if(P.phase==='night'||(P.phase==='day'&&P.sil===st.n))cls='drop';
+      }
+      if(cls!=='drop')chat.push({who:st?`${st.n}번 ${pr.nick||''}`:String(pr.nick||'관전자'),t:c.t.slice(0,120),cls});
+    }
+  }
+  if(chat.length>200)chat.splice(0,chat.length-200);
+  if(H)hostScan();
+  render();
+}
+function canSeeGhost(){const s=mySeat();return !inGame()||P.phase==='end'||!s||s.st!=='alive'}
+function renderChat(){
+  const L=$('#chatList');const atEnd=L.scrollTop+L.clientHeight>=L.scrollHeight-8;
+  L.innerHTML=chat.filter(c=>c.cls==='pub'||canSeeGhost()).map(c=>`<div class="m ${c.cls==='ghost'?'ghost':''}"><b>${esc(c.who)}</b>${esc(c.t)}</div>`).join('')||'<p class="mute">아직 대화가 없어요.</p>';
+  if(atEnd)L.scrollTop=L.scrollHeight;
+  const s=mySeat();let note='',block=!room||!me.nick;
+  if(inGame()&&P.phase!=='end'&&s&&s.st==='alive'){
+    if(P.phase==='night'){note='밤에는 모두 잠들어 대화할 수 없어요.';block=true}
+    else if(P.phase==='day'&&P.sil===s.n){note='초코 케이크가 입을 막아 오늘은 말할 수 없어요.';block=true}
+    else if(P.phase==='vote')note='투표 중에도 대화할 수 있어요.';
+  }else if(inGame()&&P.phase!=='end')note='관전자·사망자 대화는 같은 처지끼리만 보여요.';
+  $('#chatNote').textContent=note;$('#chatIn').disabled=block;$('#chatBtn').disabled=block;
+}
+$('#chatForm').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('#chatIn').value.trim();if(!v||!room)return;
+  myChat.push({i:Date.now().toString(36),t:v.slice(0,120)});myChat=myChat.slice(-4);
+  room.presence({c:myChat}).catch(()=>{});$('#chatIn').value='';
+});
+
+const PH_NAME={lobby:'로비 — 참가자를 모으는 중',night:'번째 밤',day:'일차 낮 · 토론',vote:'일차 · 검사실 투표',end:'게임 종료'};
+function phaseText(){if(!P)return'진행자를 기다리는 중';if(P.phase==='lobby'||P.phase==='end')return PH_NAME[P.phase];return P.day+PH_NAME[P.phase]}
+
+function renderBoard(){
+  const B=$('#board');
+  if(inGame()&&P.seats.length){
+    B.innerHTML=P.seats.map(s=>`<div class="plate ${s.pid===me.pid?'me':''} ${s.st}"><span class="num">${s.n}</span><span class="nick">${esc(s.nick)}</span>${s.st==='jail'?'<span class="tag">체포</span>':P.sil===s.n&&P.phase!=='night'?'<span class="tag">입막음</span>':''}</div>`).join('');
+  }else{
+    const ps=room?room.peers().filter(p=>p.presence&&p.presence.pid):[];
+    const seen=new Set();const list=ps.filter(p=>!seen.has(p.presence.pid)&&seen.add(p.presence.pid));
+    B.innerHTML=list.map(p=>`<div class="plate ${p.presence.pid===me.pid?'me':''} ${p.presence.join?'':'dead'}"><span class="num">${p.presence.join?'✓':'…'}</span><span class="nick">${esc(p.presence.nick||'이름 입력 중')}</span>${p.presence.join?'<span class="tag ok">참가</span>':''}</div>`).join('')||'<p class="mute">아직 접속한 사람이 없어요.</p>';
+  }
+}
+function seatOpts(filter,cur,blank){
+  const o=(P.seats||[]).filter(s=>s.st==='alive'&&filter(s));
+  return(blank?`<option value="">${blank}</option>`:'<option value="">번호 선택</option>')+o.map(s=>`<option value="${s.n}" ${+cur===s.n?'selected':''}>${s.n}번 ${esc(s.nick)}</option>`).join('');
+}
+const mhas=ab=>M&&(M.type===ab||M.i.copy===ab);
+function nightForm(){
+  const s=mySeat();
+  if(!M)return'<p>비밀 역할 정보를 받는 중이에요…</p>';
+  let h='';const d=draft;
+  if(M.role==='fork'){
+    if(M.i.rest)h+='<p>배가 불러 이번 밤은 쉽니다. 확인을 눌러 주세요.</p>';
+    else h+=`<label>먹을 대상<select id="f_t">${seatOpts(x=>x.n!==s.n&&x.n!==M.partner,d.t)}</select></label><p class="mute">연속 공복 ${M.i.hunger}/${M.i.limit}밤 — ${M.i.limit}이 되면 죽습니다.</p>`;
+  }else if(M.role==='cake'){
+    const disp=M.type==='display';
+    h+=`<label>${disp?'보호하며 관찰할 번호':'관찰할 번호 (나 자신도 가능)'}<select id="f_t">${seatOpts(x=>!(disp&&(x.n===M.i.lastProt||(x.n===s.n&&M.i.selfLeft<=0))),d.t)}</select></label>`;
+    if(disp)h+=`<p class="mute">자기 보호 남은 횟수 ${M.i.selfLeft} · ${M.i.lastProt?M.i.lastProt+'번은 연속 보호 불가':''}</p>`;
+    if(mhas('green')&&!M.i.used.green)h+=`<label class="check"><input type="checkbox" id="f_green" ${d.green?'checked':''}><span>녹차의 공지 (1회) — 이번에 관찰한 번호를 지목한 사람들을 전체 공지</span></label>`;
+    if(mhas('carrot')&&!M.i.used.carrot)h+=`<label class="check"><input type="checkbox" id="f_carrot" ${d.carrot?'checked':''}><span>눈 마주치기 (1회) — 나 자신을 관찰할 때, 나를 보는 사람들의 정체 확인</span></label>`;
+    if(mhas('choco')&&!M.i.used.choco)h+=`<label>입 막을 번호 (1회, 선택)<select id="f_sil">${seatOpts(()=>true,d.sil,'쓰지 않음')}</select></label>`;
+    if(M.i.copy==='display'&&M.i.heals>0)h+=`<label class="check"><input type="checkbox" id="f_heal" ${d.heal?'checked':''}><span>관찰 대상을 보호 (남은 ${M.i.heals}회, 같은 번호 연속 불가)</span></label>`;
+    if(M.type==='fruit'&&!M.i.copy&&P.day===1)h+=`<label>복사할 능력 (두 번째 밤부터 적용)<select id="f_copy"><option value="">선택</option>${(M.i.opts||[]).map(t=>`<option value="${t}" ${d.copy===t?'selected':''}>${CAKES[t].name}</option>`).join('')}</select></label>`;
+  }else{
+    if(!M.i.used.check)h+=`<label>정체를 확인할 번호 (딱 1회, 선택)<select id="f_t">${seatOpts(x=>x.n!==s.n,d.t,'이번 밤은 확인하지 않음')}</select></label><p class="mute">포크를 찾으면 포크가 됩니다. 생일 케이크를 찾으면 그 번호가 전체 공지돼요.</p>`;
+    else h+='<p>이번 밤은 할 일이 없습니다. 잠들기를 눌러 주세요.</p>';
+  }
+  const label=M.role==='normal'&&M.i.used.check||M.role==='fork'&&M.i.rest?'잠들기':'제출';
+  h+=`<div class="row"><button id="f_go">${sentPh===P.ph?'다시 제출':label}</button>${sentPh===P.ph?'<span class="mute">제출됨 — 바꾸려면 다시 고르고 제출하세요.</span>':''}</div>`;
+  return h;
+}
+function voteForm(){
+  const s=mySeat();
+  return`<p>검사실로 보낼 번호를 고르세요. 포크라면 체포됩니다. 동률이면 검사하지 않아요.</p><label>투표<select id="f_vote">${seatOpts(()=>true,draft.vote,'기권')}</select></label><div class="row"><button id="f_go">${sentPh===P.ph?'다시 투표':'투표'}</button>${sentPh===P.ph?'<span class="mute">투표함 — 바꿀 수 있어요.</span>':''}</div>`;
+}
+function hostConfig(){
+  const n=joinedPlayers().length;
+  return`<div class="hostbar"><h2>진행자 설정</h2><p>참가 중 <b>${n}명</b> (6~16명). 포크 수와 쓸 케이크 종류를 고르면 나머지는 일반인이 됩니다.</p>
+  <label>포크 수<select id="h_forks"><option value="auto" ${cfg.forks==='auto'?'selected':''}>자동 (7명까지 1명, 8명부터 2명)</option><option value="1" ${cfg.forks==='1'?'selected':''}>1명</option><option value="2" ${cfg.forks==='2'?'selected':''}>2명</option></select></label>
+  <div class="types">${TYPES.map(t=>`<label class="check"><input type="checkbox" class="h_type" value="${t}" ${cfg.types.includes(t)?'checked':''}><span>${CAKES[t].name}</span></label>`).join('')}</div>
+  <div class="row"><button id="h_suggest" class="ghost">인원에 맞게 추천</button><button id="h_start">게임 시작</button></div>${startErr?`<p class="err">${esc(startErr)}</p>`:''}</div>`;
+}
+function hostBar(){
+  const G=G_();if(!G)return'';
+  if(G.phase==='lobby')return hostConfig();
+  if(G.phase==='end')return`<div class="hostbar"><div class="row"><button id="h_new">새 게임 (로비로)</button></div></div>`;
+  const nxt={night:'밤 끝내기',day:'토론 끝내고 투표로',vote:'투표 마감'}[G.phase];
+  return`<div class="hostbar"><p class="mute">진행자 화면 — 판정은 이 브라우저에서 자동 계산되고, 다른 사람의 역할은 여기에도 표시되지 않아요. 이 탭을 닫으면 게임이 멈춥니다.</p><div class="row"><button id="h_next" class="ghost">${nxt}</button><button id="h_end" class="ghost">게임 중단</button></div></div>`;
+}
+function renderPanel(){
+  const s=mySeat();let h='';
+  if(!room){h=SUB?'<p class="big-msg">온라인 연결을 쓸 수 없어요</p><p>이 페이지를 claude.ai에서 열어야 같은 링크로 들어온 사람들과 연결됩니다. 로그인한 같은 조직 사람이나 초대받은 사람만 들어올 수 있어요.</p>':'<p>이 브라우저는 암호화 기능을 지원하지 않아 플레이할 수 없어요.</p>'}
+  else if(!me.nick){h=`<p class="big-msg">닉네임을 정해 주세요</p><form id="nickF" class="row"><input id="nickIn" type="text" maxlength="12" placeholder="최대 12자" autocomplete="off"><button>입장</button></form>`}
+  else if(!inGame()){
+    h=`<p class="big-msg">${join?'참가 신청 완료!':'게임에 참가할까요?'}</p><p>${esc(me.nick)} 님으로 접속 중. ${P?'진행자가 시작하면 비밀 역할이 배정됩니다.':'아직 진행자가 없어요. 한 사람이 진행을 맡아야 게임을 열 수 있어요.'}</p>
+    <div class="row"><button id="b_join" ${join?'class="ghost"':''}>${join?'참가 취소':'참가하기'}</button><button id="b_nick" class="ghost">닉네임 변경</button>${!P&&!H?'<button id="b_host" class="ghost">진행 맡기</button>':''}</div>${hostErr?`<p class="err">${esc(hostErr)}</p>`:''}${resumeBox()}`;
+  }else if(P.phase==='end'){
+    const r=(P.rev||[]).map(([n,l,t])=>`<li><b>${n}번</b> ${esc(((P.seats.find(x=>x.n===n)||{}).nick)||'')} — ${esc(l)}</li>`).join('');
+    const mine=s&&(P.rev||[]).find(x=>x[0]===s.n);
+    h=`<p class="big-msg">${P.win==='fork'?'포크 팀 승리':P.win==='cake'?'케이크 팀 승리':'게임 중단'}</p>${mine&&P.win!=='none'?`<p><b>${mine[2]===P.win?'당신도 이겼습니다!':'아쉽게 졌습니다.'}</b></p>`:''}<ol class="log rev">${r}</ol>`;
+  }else if(!s){h='<p class="big-msg">관전 중</p><p>이번 게임에는 참가하지 않았어요. 다음 게임 로비에서 참가할 수 있어요.</p>'}
+  else if(s.st!=='alive'){h=`<p class="big-msg">${s.st==='jail'?'체포되었습니다':'사망했습니다'}</p><p>끝날 때까지 관전할 수 있어요. 사망자끼리만 대화가 보입니다.</p>`}
+  else if(P.phase==='night')h=`<p class="big-msg">밤입니다</p><p class="mute">살아 있는 모두가 무언가를 제출해야 밤이 끝나요 (${P.sub[0]}/${P.sub[1]}). 할 일이 없어도 잠들기를 눌러 주세요.</p>`+nightForm();
+  else if(P.phase==='day')h=`<p class="big-msg">토론 시간</p><p>공지를 보고 대화창에서 이야기하세요. 5분 뒤 검사실 투표로 넘어갑니다.${P.sil===s.n?' <b>당신은 오늘 입이 막혔어요.</b>':''}</p>`;
+  else if(P.phase==='vote')h=`<p class="big-msg">검사실 투표</p><p class="mute">투표 ${P.sub[0]}/${P.sub[1]}</p>`+voteForm();
+  h+=hostBar();
+  const key=JSON.stringify([h.length,P&&P.ph,P&&P.sub,M&&M.log.length,sentPh,join,me.nick,!!room,!!H,startErr,hostErr,P&&P.seats]);
+  if(key===panelKey&&document.activeElement&&$('#panel').contains(document.activeElement))return;
+  panelKey=key;$('#panel').innerHTML=h;
+}
+function resumeBox(){const sv=LS.get('fc_host');if(H||!sv||!sv.G||sv.G.phase==='lobby'||sv.G.phase==='end')return'';return`<div class="hostbar"><p>이 브라우저에서 진행하던 게임이 남아 있어요 (${sv.G.day}일차).</p><div class="row"><button id="b_resume">이어서 진행</button><button id="b_drop" class="ghost">버리기</button></div></div>`}
+function renderMe(){
+  const el=$('#me');
+  if(!M||!inGame()){el.innerHTML='<h2>내 역할</h2><p class="mute">게임이 시작되면 여기에 비밀 역할이 보입니다. 다른 사람에게는 보이지 않아요.</p>';$('#privLog').innerHTML='';return}
+  let name,desc,extra=[];
+  if(M.role==='fork'){name=M.acq?'포크 (일반인에서 변함)':'포크';desc=ROLE_TEXT.fork;if(M.partner)extra.push(`다른 포크: ${M.partner}번`);extra.push(`연속 공복 ${M.i.hunger}/${M.i.limit}밤`);if(M.acq)extra.push('포크에게 지목당하면 그 포크와 함께 죽습니다.')}
+  else if(M.role==='cake'){name=CAKES[M.type].name;desc=ROLE_TEXT.cake+' '+CAKES[M.type].d;if(M.carrot&&M.type!=='carrot')extra.push(`당근 케이크: ${M.carrot}번`);if(M.i.copy)extra.push(`복사한 능력: ${CAKES[M.i.copy].name}`)}
+  else{name='일반인';desc=ROLE_TEXT.normal;extra.push(`베팅: ${M.bet==='fork'?'포크':'케이크'} 팀`);if(M.i.used.check)extra.push('정체 확인 기회를 이미 썼습니다.')}
+  el.innerHTML=`<h2>내 역할 · ${M.n}번</h2><div class="big">${esc(name)}</div><p>${esc(desc)}</p>${extra.map(x=>`<p><b>${esc(x)}</b></p>`).join('')}`;
+  $('#privLog').innerHTML=M.log.map(x=>`<li>${esc(x)}</li>`).join('');
+}
+function render(){
+  document.body.dataset.ph=P?P.phase:'lobby';
+  $('#phaseLine').textContent=phaseText();
+  $('#pubLog').innerHTML=(P&&P.log||[]).map(x=>`<li>${esc(x)}</li>`).join('')||'<li class="mute">아직 공지가 없어요.</li>';
+  renderBoard();renderPanel();renderMe();renderChat();
+}
+setInterval(()=>{
+  const t=$('#timer');
+  if(P&&(P.phase==='night'||P.phase==='day'||P.phase==='vote')){const l=Math.max(0,deadlineLocal-Date.now());t.textContent=`${Math.floor(l/60000)}:${String(Math.floor(l/1000)%60).padStart(2,'0')}`}else t.textContent='';
+},500);
+let tick=0;
+setInterval(()=>{
+  if(!H)return;tick++;
+  const G=H.G;if(G.deadline&&Date.now()>G.deadline){advance();return}
+  if(tick%6===0)hostBroadcast();
+},1000);
+
+document.addEventListener('click',async e=>{
+  const id=e.target&&e.target.id;if(!id)return;
+  if(id==='b_join'){join=!join;myPresence();render()}
+  else if(id==='b_nick'){me.nick='';join=false;saveMe();myPresence();render()}
+  else if(id==='b_host'){await becomeHost()}
+  else if(id==='b_resume'){const sv=LS.get('fc_host');H={keys:sv.keys,G:sv.G,box:{},seen:{},auto:null};if(H.G.deadline)H.G.deadline=Date.now()+(H.G.phase==='day'?DAY_MS:30000);hostPush();render()}
+  else if(id==='b_drop'){LS.del('fc_host');render()}
+  else if(id==='h_suggest'){
+    const n=joinedPlayers().length,f=cfg.forks==='auto'?(n<=7?1:2):+cfg.forks;
+    let normals=Math.max(2,Math.min(7,Math.round(n*0.3)));let cakes=Math.min(7,n-f-normals);if(cakes<1)cakes=1;normals=n-f-cakes;
+    const pri=['carrot','display','choco','crepe','birthday','green','fruit'];cfg.types=pri.slice(0,Math.max(1,cakes));LS.set('fc_cfg',cfg);startErr=n<6?`지금 ${n}명이에요. 6명 이상 모이면 시작할 수 있어요.`:'';render();
+  }
+  else if(id==='h_start'){startErr=hostStartWith(joinedPlayers(),cfg)||'';if(!startErr)hostPush();render()}
+  else if(id==='h_next'){advance()}
+  else if(id==='h_end'){if(H){H.G.phase='end';H.G.win='none';H.G.deadline=0;publog('진행자가 게임을 중단했습니다.');hostPush()}}
+  else if(id==='h_new'){H.G={gid:rid(),phase:'lobby',day:0,log:[],subs:{}};H.box={};H.seen={};LS.del('fc_host');hostPush();render()}
+  else if(id==='f_go'){
+    if(P.phase==='vote')sendAction({vote:+draft.vote||0});
+    else sendAction({t:+draft.t||0,green:!!draft.green,carrot:!!draft.carrot,sil:+draft.sil||0,heal:!!draft.heal,copy:draft.copy||''});
+  }
+});
+document.addEventListener('change',e=>{
+  const el=e.target;if(!el||!el.id&&!el.classList.contains('h_type'))return;
+  if(el.id.startsWith('f_')){const k=el.id.slice(2);draft[k]=el.type==='checkbox'?el.checked:el.value}
+  else if(el.id==='h_forks'){cfg.forks=el.value;LS.set('fc_cfg',cfg)}
+  else if(el.classList.contains('h_type')){cfg.types=[...document.querySelectorAll('.h_type:checked')].map(x=>x.value);LS.set('fc_cfg',cfg)}
+});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='nickF')return;e.preventDefault();
+  const v=$('#nickIn').value.trim().slice(0,12);if(!v)return;me.nick=v;saveMe();myPresence();render();
+});
+let lastPh=null;
+function watchPhase(){if(P&&P.ph!==lastPh){lastPh=P.ph;draft={};if(sentPh!==P.ph)sentPh=null;panelKey=''}}
+
+async function start(){
+  if(!SUB){render();return}
+  if(!me.keys){try{me.keys=await genKeys();saveMe()}catch(e){}}
+  render();
+  try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}
+  if(!room){$('#conn').textContent='오프라인';render();return}
+  room.onConnection(c=>{$('#conn').textContent=c?'온라인 · 연결됨':'연결 끊김 — 다시 연결 중…'},()=>{$('#conn').textContent='연결할 수 없음'});
+  room.on('pub',m=>{if(m.kind!=='viewer')return;onPub(m).then(()=>{watchPhase();render()})});
+  room.on('pm',m=>{if(m.kind!=='viewer')return;onPm(m)});
+  room.onPeers(ch=>{if(H&&ch.joined&&ch.joined.length)hostPush();onPeers()});
+  myPresence();
+  render();
+}
+window.FC={hostStartWith,resolveNight,resolveVote,advance,setH:h=>{H=h},getH:()=>H,seal,unseal,keyFor,genKeys};
+start();
+}
+</script>
+</body>
+</html>
