@@ -99,9 +99,10 @@ label{display:block}
     <summary>규칙 요약</summary>
     <p>만든이: 여시는 이사중 내별빛 · 6~16명 · 밤 → 낮 순서 · 낮 토론 5분(연장 없음) 후 검사할 번호를 투표합니다. 모든 케이크가 죽으면 포크 승, 모든 포크가 죽거나 체포되면 케이크 승.</p>
     <dl id="ruleList"></dl>
-    <p class="mute">이 페이지에서 정한 세부 처리: 밤은 90초(모두 제출하면 바로 넘어감), 투표는 60초. 투표 동률이면 검사 없이 밤으로. 과일 케이크의 복사 능력은 두 번째 밤부터 쓸 수 있고, 녹차·당근·초코 같은 1회 능력도 같은 규칙. 사망 공지에는 정체가 나오지 않으며, 게임이 끝나면 모두 공개됩니다.</p>
+    <p class="mute">진행: Render 서버 버전은 진행자 없이 서버가 판정과 시간 진행을 맡고, claude.ai 버전은 한 사람이 진행을 맡습니다. 이 페이지에서 정한 세부 처리: 밤은 90초(모두 제출하면 바로 넘어감), 투표는 60초. 투표 동률이면 검사 없이 밤으로. 낮 토론은 살아 있는 모두가 '토론 끝내기'에 찬성하면 바로 투표로 넘어갑니다. 과일 케이크의 복사 능력은 두 번째 밤부터 쓸 수 있고, 녹차·당근·초코 같은 1회 능력도 같은 규칙. 사망 공지에는 정체가 나오지 않으며, 게임이 끝나면 모두 공개됩니다.</p>
   </details>
 </section>
+<script src="engine.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -111,22 +112,7 @@ const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const bytes=o=>new TextEncoder().encode(JSON.stringify(o)).length;
 
-const CAKES={
-  green:{name:'녹차 케이크',d:'단 하루, 관찰한 번호를 지목한 번호들을 전체 공지합니다. 낮 검사에서 1회 일반인으로 나옵니다.'},
-  choco:{name:'초코 케이크',d:'단 하루, 한 명의 입을 막아 낮 토론을 금지합니다. 초코 케이크를 먹은 포크는 다음 밤을 쉽니다.'},
-  fruit:{name:'과일 케이크',d:'첫 밤에 다른 케이크의 특수 능력 하나를 골라 복사합니다. (디스플레이 복사 시 수동 보호 2회, 녹차 복사 시 공지만 가능하고 검사엔 케이크로 나옴)'},
-  crepe:{name:'크레이프 케이크',d:'층층이 쌓여 한 번에 죽지 않습니다. 첫 공격은 알림 없이 버팁니다.'},
-  birthday:{name:'생일 케이크',d:'포크에게 먹히면 포크에 대한 힌트가 공개됩니다.'},
-  display:{name:'디스플레이 케이크',d:'매일 밤 한 명을 보호하며 관찰합니다. 같은 번호 연속 보호 금지, 자기 보호는 2번까지.'},
-  carrot:{name:'당근 케이크',d:'단 하루, 자기 자신을 관찰하면 나를 보는 번호들의 정체를 알게 됩니다. 모든 케이크가 당근 케이크의 번호를 압니다.'}
-};
-const TYPES=Object.keys(CAKES);
-const ROLE_TEXT={
-  fork:'밤마다 숨은 케이크를 찾아 먹습니다. 케이크를 지목하면 그 맛을 느낍니다. 정해진 밤 동안 연속으로 식사를 못 하면 굶어 죽습니다.',
-  cake:'매일 밤 한 명을 관찰해 그를 노린 번호들을 확인합니다(자기 자신도 가능, 본인 번호 제외 알림).',
-  normal:'포크의 첫 공격엔 죽지 않지만 두 번째 공격엔 죽습니다. 딱 한 번 누군가의 정체를 확인할 수 있습니다. 포크를 찾으면 포크가 되고, 생일 케이크를 찾으면 그 번호가 전체 공지됩니다.'
-};
-const NIGHT_MS=90000,DAY_MS=300000,VOTE_MS=60000;
+const E=window.FCEngine;const {CAKES,TYPES,ROLE_TEXT}=E;
 
 $('#ruleList').innerHTML=[['포크',ROLE_TEXT.fork+' 1명이면 3밤, 2명이면 2밤, 일반인에서 된 포크는 2밤. 포크 2명은 서로 번호를 압니다.'],['케이크 (공통)',ROLE_TEXT.cake],...TYPES.map(t=>[CAKES[t].name,CAKES[t].d]),['일반인',ROLE_TEXT.normal+' 시작할 때 포크/케이크 중 한 팀에 베팅(자동 배정)하고 그 팀이 이기면 함께 이깁니다. 포크가 된 뒤 포크에게 지목되면 둘 다 죽습니다. 일반인의 행동은 밤의 맨 마지막에 처리됩니다.']].map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('');
 
@@ -140,192 +126,14 @@ function keyFor(priv,pk){const id=priv.d+'|'+pk.x+pk.y;if(!keyCache.has(id))keyC
 async function seal(key,obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await SUB.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));return{iv:b64(iv),ct:b64(ct)}}
 async function unseal(key,box){const pt=await SUB.decrypt({name:'AES-GCM',iv:ub64(box.iv)},key,ub64(box.ct));return JSON.parse(new TextDecoder().decode(pt))}
 
-/* ---------- host engine ---------- */
+/* ---------- host mode (claude.ai: 진행자 브라우저가 판정) ---------- */
 let H=null; // {keys,G,box,seen,auto}
 const G_=()=>H&&H.G;
-const has=(s,ab)=>s.type===ab||s.copy===ab;
-const seat=n=>G_().seats.find(s=>s.n===n);
-const phId=()=>{const G=G_();return G.phase==='lobby'?'l':G.phase==='end'?'e':G.phase[0]+G.day};
-const shortLabel=s=>s.role==='fork'?'포크':s.role==='cake'?CAKES[s.type].name:'일반인';
-const fullLabel=s=>s.role==='fork'?(s.acq?'포크 (일반인에서 변함)':'포크'):s.role==='cake'?CAKES[s.type].name+(s.copy?` (${CAKES[s.copy].name} 복사)`:''):`일반인 (${s.bet==='fork'?'포크':'케이크'} 베팅)`;
-const team=s=>s.role==='normal'?s.bet:s.role;
-function plog(s,t){s.plog.push(`${H.G.day}일차 · ${t}`)}
-function publog(t){H.G.log.push(t)}
-
-function hostStartWith(players,cfg){
-  const N=players.length;
-  if(N<6||N>16)return`참가자가 ${N}명입니다. 6~16명이어야 시작할 수 있어요.`;
-  const forks=cfg.forks==='auto'?(N<=7?1:2):+cfg.forks;
-  const types=cfg.types.filter(t=>TYPES.includes(t));
-  const cakes=types.length,normals=N-forks-cakes;
-  if(cakes<1||cakes>7)return'케이크 종류를 1~7개 골라 주세요.';
-  if(normals<2||normals>7)return`지금 구성이면 일반인이 ${normals}명이에요. 일반인은 2~7명이 되도록 케이크 종류 수를 조정해 주세요 (참가 ${N}명, 포크 ${forks}명).`;
-  if(N<=7&&forks>1)return'7명까지는 포크가 1명입니다.';
-  const roles=shuffle([...Array(forks)].map(()=>({role:'fork'})).concat(types.map(t=>({role:'cake',type:t})),[...Array(normals)].map(()=>({role:'normal'}))));
-  const bets=shuffle([...Array(normals)].map((_,i)=>i<Math.ceil(normals/2)?'cake':'fork'));
-  const ps=shuffle(players.slice());
-  const lim=forks===1?3:2;
-  const seats=ps.map((p,i)=>{const r=roles[i];return{n:i+1,pid:p.pid,nick:p.nick,pk:p.pk,role:r.role,type:r.type||null,acq:false,alive:true,jail:false,hits:0,layers:r.type==='crepe'?1:0,hunger:0,limit:lim,restNow:false,restNext:false,used:{},selfLeft:2,lastProt:null,heals:0,copy:null,bet:r.role==='normal'?bets.pop():null,partner:null,plog:[]}});
-  const fk=seats.filter(s=>s.role==='fork');if(fk.length===2){fk[0].partner=fk[1].n;fk[1].partner=fk[0].n}
-  const present=types.filter(t=>t!=='fruit');
-  H.G={gid:H.G.gid,phase:'night',day:1,deadline:0,seats,log:[],subs:{},sil:0,win:null,cnt:[cakes,forks,normals],copyOpts:present.length?present:TYPES.filter(t=>t!=='fruit'),carrot:(seats.find(s=>s.type==='carrot')||{}).n||0};
-  const G=H.G;
-  for(const s of seats){
-    plog(s,`당신은 ${shortLabel(s)}입니다.`);
-    if(s.role==='fork')plog(s,s.partner?`다른 포크는 ${s.partner}번입니다. 2밤 연속 굶으면 죽습니다.`:'3밤 연속 굶으면 죽습니다.');
-    if(s.role==='cake'&&G.carrot&&s.type!=='carrot')plog(s,`당근 케이크는 ${G.carrot}번입니다.`);
-    if(s.role==='normal')plog(s,`${s.bet==='fork'?'포크':'케이크'} 팀에 베팅했습니다.`);
-  }
-  publog(`게임 시작 — 케이크 ${cakes}명, 포크 ${forks}명 (일반인 ${normals}명)`);
-  startNight(1);
-  return null;
-}
-function startNight(k){const G=H.G;G.phase='night';G.day=k;G.subs={};G.sil=0;G.deadline=Date.now()+NIGHT_MS;publog(`— ${k}번째 밤이 되었습니다.`)}
-function startDay(){const G=H.G;G.phase='day';G.subs={};G.deadline=Date.now()+DAY_MS;publog(`— ${G.day}일차 낮, 토론 5분.`)}
-function startVote(){const G=H.G;G.phase='vote';G.subs={};G.deadline=Date.now()+VOTE_MS;publog('— 검사실 투표를 시작합니다.')}
-
-function resolveNight(){
-  const G=H.G,k=G.day,alive=G.seats.filter(s=>s.alive);
-  const ok=t=>{const v=G.seats.find(s=>s.n===t);return v&&v.alive?v:null};
-  const tg={};const mark=(a,t)=>{(tg[t]=tg[t]||new Set()).add(a)};
-  const prot=new Set(),forks=[],obs=[],checks=[],green=[],eyes=[];let sil=0;
-  for(const s of alive){
-    const a=G.subs[s.pid]||{};const t=+a.t||0;
-    if(s.role==='fork'){
-      if(s.restNow){plog(s,'포만감에 이번 밤은 쉬었습니다.');continue}
-      if(ok(t)&&t!==s.n&&t!==s.partner){forks.push([s,t]);mark(s.n,t)}else plog(s,'아무도 지목하지 않았습니다.');
-    }else if(s.role==='cake'){
-      let ot=ok(t)?t:0;
-      if(s.type==='display'&&ot){
-        if(ot===s.lastProt||(ot===s.n&&s.selfLeft<=0))ot=0;
-        else{prot.add(ot);if(ot===s.n)s.selfLeft--;}
-        s.lastProt=ot||null;
-      }else if(s.type==='display')s.lastProt=null;
-      if(s.copy==='display'){
-        if(a.heal&&ot&&s.heals>0&&ot!==s.lastProt){prot.add(ot);s.heals--;s.lastProt=ot}else s.lastProt=null;
-      }
-      if(ot){mark(s.n,ot);obs.push([s,ot])}
-      if(has(s,'green')&&!s.used.green&&a.green&&ot){s.used.green=1;green.push([s,ot])}
-      if(has(s,'carrot')&&!s.used.carrot&&a.carrot&&ot===s.n){s.used.carrot=1;eyes.push(s)}
-      if(has(s,'choco')&&!s.used.choco&&ok(+a.sil)){s.used.choco=1;sil=+a.sil;mark(s.n,sil);plog(s,`${sil}번의 입을 막았습니다.`)}
-      if(s.type==='fruit'&&!s.copy&&k===1&&G.copyOpts.includes(a.copy))s.pendCopy=a.copy;
-    }else{
-      if(!s.used.check&&ok(t)&&t!==s.n){checks.push([s,t]);mark(s.n,t)}
-    }
-  }
-  const died=[],ate=new Set();let bday=false;
-  const kill=v=>{if(v.alive){v.alive=false;died.push(v.n)}};
-  for(const [f,t] of forks){
-    const v=seat(t);
-    if(v.role==='fork'){
-      if(v.acq||f.acq){kill(v);kill(f);plog(f,`${t}번도 포크였습니다… 둘 다 쓰러졌습니다.`)}
-      else plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);
-      continue;
-    }
-    if(prot.has(t)){plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);continue}
-    if(v.role==='cake'){
-      ate.add(f.n);plog(f,`${t}번은 케이크! 달콤한 맛을 느꼈습니다.`);
-      if(!v.alive)continue;
-      if(v.layers>0){v.layers--;continue}
-      kill(v);
-      if(has(v,'choco')){f.restNext=true;plog(f,'초코 케이크였습니다. 배가 불러 다음 밤은 쉽니다.')}
-      if(has(v,'birthday'))bday=true;
-    }else{
-      plog(f,`${t}번에게서는 아무 맛도 나지 않았습니다.`);
-      if(!v.alive)continue;
-      v.hits++;if(v.hits>=2)kill(v);else plog(v,'밤사이 무언가에 긁혔지만 버텼습니다. 다음엔 위험합니다.');
-    }
-  }
-  for(const s of G.seats.filter(s=>s.role==='fork'&&s.alive)){
-    if(s.restNow){s.restNow=false}
-    else{s.hunger=ate.has(s.n)?0:s.hunger+1;if(s.hunger>=s.limit){kill(s);plog(s,'굶주림을 이기지 못했습니다.')}}
-    if(s.restNext){s.restNow=true;s.restNext=false}
-  }
-  for(const [s,t] of obs){
-    if(!s.alive)continue;
-    const w=[...(tg[t]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);
-    plog(s,`${t===s.n?'나를':t+'번을'} 본 번호:${w.length?w.join(', ')+'번':'없음'}`);
-  }
-  for(const s of eyes){
-    if(!s.alive)continue;
-    const w=[...(tg[s.n]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);
-    plog(s,'눈이 마주쳤습니다 — '+(w.length?w.map(n=>`${n}번은 ${shortLabel(seat(n))}`).join(', '):'나를 본 사람이 없습니다.'));
-  }
-  const ann=[];
-  for(const [s,t] of green){const w=[...(tg[t]||[])].filter(x=>x!==s.n).sort((a,b)=>a-b);ann.push(`녹차 케이크의 공지: ${t}번을 지목한 번호는 ${w.length?w.join(', ')+'번':'없습니다'}.`)}
-  for(const s of G.seats)if(s.pendCopy){s.copy=s.pendCopy;delete s.pendCopy;if(s.copy==='crepe')s.layers=1;if(s.copy==='display')s.heals=2;plog(s,`${CAKES[s.copy].name}의 능력을 복사했습니다.`)}
-  for(const [s,t] of checks){
-    if(!s.alive)continue;
-    s.used.check=1;const v=seat(t);
-    if(v.role==='fork'){
-      plog(s,`${t}번은 포크였습니다! 당신도 포크가 되었습니다. 이제 2밤 연속 굶으면 죽습니다.`);
-      s.role='fork';s.acq=true;s.limit=2;s.hunger=0;s.restNow=false;s.restNext=false;s.bet='fork';
-    }else if(v.role==='cake'){
-      plog(s,`${t}번은 케이크입니다.`);
-      if(v.type==='birthday')ann.push(`누군가 생일 케이크를 찾아냈습니다: ${t}번은 생일 케이크입니다.`);
-    }else plog(s,`${t}번은 일반인입니다.`);
-  }
-  if(died.length)publog(`밤사이 ${died.sort((a,b)=>a-b).join(', ')}번이 사망했습니다.`);else publog('지난 밤 사망자는 없습니다.');
-  if(bday){
-    const fk=G.seats.filter(s=>s.role==='fork'&&s.alive);
-    if(fk.length){const one=fk[Math.floor(Math.random()*fk.length)];const others=shuffle(G.seats.filter(s=>s.alive&&s.role!=='fork').map(s=>s.n)).slice(0,2);publog(`생일 케이크가 먹혔습니다. 힌트: 포크는 ${[one.n,...others].sort((a,b)=>a-b).join(', ')}번 중에 있습니다.`)}
-    else publog('생일 케이크가 먹혔습니다.');
-  }
-  ann.forEach(publog);
-  if(sil&&ok(sil)){G.sil=sil;publog(`${sil}번은 초코 케이크 때문에 오늘 낮 토론에 참여할 수 없습니다.`)}
-  if(!checkWin())startDay();
-}
-function resolveVote(){
-  const G=H.G,tally={};
-  for(const s of G.seats.filter(s=>s.alive)){const v=+(G.subs[s.pid]||{}).vote||0;const t=G.seats.find(x=>x.n===v);if(t&&t.alive)tally[v]=(tally[v]||0)+1}
-  const ent=Object.entries(tally).sort((a,b)=>b[1]-a[1]);
-  if(ent.length)publog('투표: '+ent.map(([n,c])=>`${n}번 ${c}표`).join(', '));
-  if(!ent.length||(ent[1]&&ent[1][1]===ent[0][1]))publog('표가 갈려 오늘은 검사하지 않습니다.');
-  else{
-    const v=seat(+ent[0][0]);let shown;
-    if(v.role==='fork')shown='포크';
-    else if(v.type==='green'&&!v.used.fake){v.used.fake=1;shown='일반인'}
-    else shown=v.role==='cake'?'케이크':'일반인';
-    if(v.role==='fork'){v.alive=false;v.jail=true;publog(`검사 결과 ${v.n}번은 포크입니다! 체포되었습니다.`)}
-    else publog(`검사 결과 ${v.n}번은 ${shown}입니다. 풀려납니다.`);
-  }
-  if(!checkWin())startNight(G.day+1);
-}
-function checkWin(){
-  const G=H.G;
-  const cakes=G.seats.some(s=>s.role==='cake'&&s.alive),forks=G.seats.some(s=>s.role==='fork'&&s.alive);
-  const w=!cakes?'fork':!forks?'cake':null;
-  if(!w)return false;
-  G.phase='end';G.win=w;G.deadline=0;
-  publog(w==='fork'?'모든 케이크가 사라졌습니다. 포크 팀 승리!':'모든 포크가 사라졌습니다. 케이크 팀 승리!');
-  return true;
-}
-function advance(){
-  const G=G_();if(!G)return;
-  if(G.phase==='night')resolveNight();
-  else if(G.phase==='day')startVote();
-  else if(G.phase==='vote')resolveVote();
-  else return;
-  hostPush();
-}
-
-function pubState(){
-  const G=H.G,alive=(G.seats||[]).filter(s=>s.alive);
-  const o={g:G.gid,hpk:H.keys.pub,phase:G.phase,ph:phId(),day:G.day,left:G.deadline?Math.max(0,G.deadline-Date.now()):0,
-    seats:(G.seats||[]).map(s=>({n:s.n,nick:s.nick,pid:s.pid,st:s.jail?'jail':s.alive?'alive':'dead'})),
-    sil:G.sil||0,cnt:G.cnt||null,sub:[alive.filter(s=>G.subs[s.pid]).length,alive.length],win:G.win,carrot:0,
-    rev:G.phase==='end'?G.seats.map(s=>[s.n,fullLabel(s),team(s)]):null,log:G.log.slice(-16)};
-  while(bytes(o)>3800&&o.log.length>2)o.log.shift();
-  return o;
-}
-function privState(s){
-  const G=H.G;
-  const o={g:G.gid,n:s.n,role:s.role,type:s.type,acq:s.acq,bet:s.bet,partner:s.partner,carrot:s.role==='cake'?G.carrot:0,alive:s.alive,
-    i:{hunger:s.hunger,limit:s.limit,rest:s.restNow,selfLeft:s.selfLeft,lastProt:s.lastProt,heals:s.heals,used:s.used,copy:s.copy,opts:s.type==='fruit'?G.copyOpts:null},
-    log:s.plog.slice(-20)};
-  while(bytes(o)>2600&&o.log.length>2)o.log.shift();
-  return o;
-}
+const phId=()=>E.phId(H.G);
+function hostStartWith(players,cfg){return E.start(H.G,players,cfg)}
+function advance(){const G=G_();if(G&&E.advance(G))hostPush()}
+function pubState(){return Object.assign(E.pubState(H.G),{hpk:H.keys.pub})}
+function privState(s){return E.privState(H.G,s)}
 
 let pushT=0;
 function saveHost(){if(H)LS.set('fc_host',{keys:H.keys,G:H.G})}
@@ -341,18 +149,17 @@ async function hostBroadcast(){
 }
 async function hostScan(){
   const G=G_();if(!G||!G.seats||!room)return;
-  if(G.phase!=='night'&&G.phase!=='vote')return;
+  if(!['night','day','vote'].includes(G.phase))return;
   const ph=phId();let changed=false;
   for(const p of room.peers()){
     const pr=p.presence||{};const s=G.seats.find(x=>x.pid===pr.pid);
     if(!s||!pr.a||pr.a.g!==G.gid||typeof pr.a.ct!=='string')continue;
     if(H.seen[s.pid]===pr.a.ct)continue;H.seen[s.pid]=pr.a.ct;
-    try{const o=await unseal(await keyFor(H.keys.priv,s.pk),pr.a);if(o&&o.ph===phId()&&s.alive){G.subs[s.pid]=o;changed=true}}catch(e){}
+    try{const o=await unseal(await keyFor(H.keys.priv,s.pk),pr.a);if(E.submit(G,s.pid,o))changed=true}catch(e){}
   }
   if(!changed)return;
   hostPush();
-  const alive=G.seats.filter(s=>s.alive);
-  if(alive.every(s=>G.subs[s.pid])&&!H.auto)H.auto=setTimeout(()=>{H.auto=null;if(G_()&&phId()===ph)advance()},1500);
+  if(E.allIn(G)&&!H.auto)H.auto=setTimeout(()=>{H.auto=null;if(G_()&&phId()===ph)advance()},1500);
 }
 function joinedPlayers(){
   const m=new Map();
@@ -360,7 +167,7 @@ function joinedPlayers(){
   return[...m.values()];
 }
 async function becomeHost(){
-  hostErr='';H={keys:await genKeys(),G:{gid:rid(),phase:'lobby',day:0,log:[],subs:{}},box:{},seen:{},auto:null};
+  hostErr='';H={keys:await genKeys(),G:E.lobby(),box:{},seen:{},auto:null};
   hostPush();render();
 }
 
@@ -368,12 +175,15 @@ async function becomeHost(){
 let room=null,P=null,M=null,hostPeer=null,deadlineLocal=0,pendingPm=null,hostErr='',startErr='';
 let me=LS.get('fc_me')||{};
 if(!me.pid)me.pid=rid();
+if(!me.secret){me.secret=rid()+rid()+rid();LS.set('fc_me',me)}
+const S=()=>!!(room&&room.ws);let noteMsg='';
 let join=false,draft={},sentPh=null,panelKey='';
 const chat=[],chatSeen=new Set();let myChat=[];
 const cfg=LS.get('fc_cfg')||{forks:'auto',types:['carrot','display','choco','crepe']};
 const saveMe=()=>LS.set('fc_me',me);
 
-function myPresence(){if(!room||!me.keys)return;room.presence({pid:me.pid,nick:me.nick||'',pk:me.keys.pub,join}).catch(()=>{})}
+function myPresence(){if(!room)return;const p={pid:me.pid,nick:me.nick||'',join};if(me.keys)p.pk=me.keys.pub;room.presence(p).catch(()=>{})}
+function joinedCount(){const m=new Set();for(const p of room?room.peers():[]){const pr=p.presence||{};if(pr.join&&typeof pr.pid==='string'&&(S()||pr.pk))m.add(pr.pid)}return m.size}
 const mySeat=()=>P&&P.seats?P.seats.find(s=>s.pid===me.pid):null;
 const inGame=()=>P&&P.phase!=='lobby';
 
@@ -390,6 +200,7 @@ async function onPm(m){
   try{const o=await unseal(await keyFor(me.keys.priv,P.hpk),d);if(o.g===P.g){M=o;render()}}catch(e){}
 }
 async function sendAction(o){
+  if(S()&&P){room.send({t:'act',data:{...o,ph:P.ph}});sentPh=P.ph;panelKey='';render();return}
   if(!room||!P||!P.hpk)return;
   const box=await seal(await keyFor(me.keys.priv,P.hpk),{...o,ph:P.ph});
   await room.presence({a:{g:P.g,iv:box.iv,ct:box.ct}}).catch(()=>{});
@@ -434,7 +245,7 @@ $('#chatForm').addEventListener('submit',e=>{
 });
 
 const PH_NAME={lobby:'로비 — 참가자를 모으는 중',night:'번째 밤',day:'일차 낮 · 토론',vote:'일차 · 검사실 투표',end:'게임 종료'};
-function phaseText(){if(!P)return'진행자를 기다리는 중';if(P.phase==='lobby'||P.phase==='end')return PH_NAME[P.phase];return P.day+PH_NAME[P.phase]}
+function phaseText(){if(!P)return S()?'서버에 연결 중':'진행자를 기다리는 중';if(P.phase==='lobby'||P.phase==='end')return PH_NAME[P.phase];return P.day+PH_NAME[P.phase]}
 
 function renderBoard(){
   const B=$('#board');
@@ -480,8 +291,8 @@ function voteForm(){
   return`<p>검사실로 보낼 번호를 고르세요. 포크라면 체포됩니다. 동률이면 검사하지 않아요.</p><label>투표<select id="f_vote">${seatOpts(()=>true,draft.vote,'기권')}</select></label><div class="row"><button id="f_go">${sentPh===P.ph?'다시 투표':'투표'}</button>${sentPh===P.ph?'<span class="mute">투표함 — 바꿀 수 있어요.</span>':''}</div>`;
 }
 function hostConfig(){
-  const n=joinedPlayers().length;
-  return`<div class="hostbar"><h2>진행자 설정</h2><p>참가 중 <b>${n}명</b> (6~16명). 포크 수와 쓸 케이크 종류를 고르면 나머지는 일반인이 됩니다.</p>
+  const n=joinedCount();
+  return`<div class="hostbar"><h2>${S()?'게임 설정':'진행자 설정'}</h2><p>참가 중 <b>${n}명</b> (6~16명). 포크 수와 쓸 케이크 종류를 고르면 나머지는 일반인이 됩니다.</p>
   <label>포크 수<select id="h_forks"><option value="auto" ${cfg.forks==='auto'?'selected':''}>자동 (7명까지 1명, 8명부터 2명)</option><option value="1" ${cfg.forks==='1'?'selected':''}>1명</option><option value="2" ${cfg.forks==='2'?'selected':''}>2명</option></select></label>
   <div class="types">${TYPES.map(t=>`<label class="check"><input type="checkbox" class="h_type" value="${t}" ${cfg.types.includes(t)?'checked':''}><span>${CAKES[t].name}</span></label>`).join('')}</div>
   <div class="row"><button id="h_suggest" class="ghost">인원에 맞게 추천</button><button id="h_start">게임 시작</button></div>${startErr?`<p class="err">${esc(startErr)}</p>`:''}</div>`;
@@ -498,19 +309,20 @@ function renderPanel(){
   if(!room){h=SUB?'<p class="big-msg">온라인 연결을 쓸 수 없어요</p><p>이 페이지를 claude.ai에서 열어야 같은 링크로 들어온 사람들과 연결됩니다. 로그인한 같은 조직 사람이나 초대받은 사람만 들어올 수 있어요.</p>':'<p>이 브라우저는 암호화 기능을 지원하지 않아 플레이할 수 없어요.</p>'}
   else if(!me.nick){h=`<p class="big-msg">닉네임을 정해 주세요</p><form id="nickF" class="row"><input id="nickIn" type="text" maxlength="12" placeholder="최대 12자" autocomplete="off"><button>입장</button></form>`}
   else if(!inGame()){
-    h=`<p class="big-msg">${join?'참가 신청 완료!':'게임에 참가할까요?'}</p><p>${esc(me.nick)} 님으로 접속 중. ${P?'진행자가 시작하면 비밀 역할이 배정됩니다.':'아직 진행자가 없어요. 한 사람이 진행을 맡아야 게임을 열 수 있어요.'}</p>
-    <div class="row"><button id="b_join" ${join?'class="ghost"':''}>${join?'참가 취소':'참가하기'}</button><button id="b_nick" class="ghost">닉네임 변경</button>${!P&&!H?'<button id="b_host" class="ghost">진행 맡기</button>':''}</div>${hostErr?`<p class="err">${esc(hostErr)}</p>`:''}${room.ws?`<p class="mute">친구에게 이 주소를 보내세요: ${esc(location.href)} — 여러 팀이 따로 하려면 주소 뒤에 ?room=이름 을 붙이세요.</p>`:''}${resumeBox()}`;
+    h=`<p class="big-msg">${join?'참가 신청 완료!':'게임에 참가할까요?'}</p><p>${esc(me.nick)} 님으로 접속 중. ${S()?'참가하기를 누르고 6명 이상 모이면 참가자 누구나 게임을 시작할 수 있어요. 진행자는 필요 없어요.':P?'진행자가 시작하면 비밀 역할이 배정됩니다.':'아직 진행자가 없어요. 한 사람이 진행을 맡아야 게임을 열 수 있어요.'}</p>
+    <div class="row"><button id="b_join" ${join?'class="ghost"':''}>${join?'참가 취소':'참가하기'}</button><button id="b_nick" class="ghost">닉네임 변경</button>${!P&&!H&&!S()?'<button id="b_host" class="ghost">진행 맡기</button>':''}</div>${hostErr?`<p class="err">${esc(hostErr)}</p>`:''}${room.ws?`<p class="mute">친구에게 이 주소를 보내세요: ${esc(location.href)} — 여러 팀이 따로 하려면 주소 뒤에 ?room=이름 을 붙이세요.</p>`:''}${S()?'':resumeBox()}${S()&&join&&P&&P.phase==='lobby'?hostConfig():''}`;
   }else if(P.phase==='end'){
     const r=(P.rev||[]).map(([n,l,t])=>`<li><b>${n}번</b> ${esc(((P.seats.find(x=>x.n===n)||{}).nick)||'')} — ${esc(l)}</li>`).join('');
     const mine=s&&(P.rev||[]).find(x=>x[0]===s.n);
-    h=`<p class="big-msg">${P.win==='fork'?'포크 팀 승리':P.win==='cake'?'케이크 팀 승리':'게임 중단'}</p>${mine&&P.win!=='none'?`<p><b>${mine[2]===P.win?'당신도 이겼습니다!':'아쉽게 졌습니다.'}</b></p>`:''}<ol class="log rev">${r}</ol>`;
+    h=`<p class="big-msg">${P.win==='fork'?'포크 팀 승리':P.win==='cake'?'케이크 팀 승리':'게임 중단'}</p>${mine&&P.win!=='none'?`<p><b>${mine[2]===P.win?'당신도 이겼습니다!':'아쉽게 졌습니다.'}</b></p>`:''}<ol class="log rev">${r}</ol>${S()?'<div class="row"><button id="s_reset">다시 하기 (로비로)</button></div>':''}`;
   }else if(!s){h='<p class="big-msg">관전 중</p><p>이번 게임에는 참가하지 않았어요. 다음 게임 로비에서 참가할 수 있어요.</p>'}
   else if(s.st!=='alive'){h=`<p class="big-msg">${s.st==='jail'?'체포되었습니다':'사망했습니다'}</p><p>끝날 때까지 관전할 수 있어요. 사망자끼리만 대화가 보입니다.</p>`}
   else if(P.phase==='night')h=`<p class="big-msg">밤입니다</p><p class="mute">살아 있는 모두가 무언가를 제출해야 밤이 끝나요 (${P.sub[0]}/${P.sub[1]}). 할 일이 없어도 잠들기를 눌러 주세요.</p>`+nightForm();
-  else if(P.phase==='day')h=`<p class="big-msg">토론 시간</p><p>공지를 보고 대화창에서 이야기하세요. 5분 뒤 검사실 투표로 넘어갑니다.${P.sil===s.n?' <b>당신은 오늘 입이 막혔어요.</b>':''}</p>`;
+  else if(P.phase==='day')h=`<p class="big-msg">토론 시간</p><p>공지를 보고 대화창에서 이야기하세요. 5분 뒤 검사실 투표로 넘어갑니다.${P.sil===s.n?' <b>당신은 오늘 입이 막혔어요.</b>':''}</p><div class="row"><button id="s_skip" class="ghost" ${sentPh===P.ph?'disabled':''}>${sentPh===P.ph?'찬성함':'토론 끝내기에 찬성'}</button><span class="mute">${P.sub[0]}/${P.sub[1]} 찬성 — 모두 찬성하면 바로 투표로 넘어가요.</span></div>`;
   else if(P.phase==='vote')h=`<p class="big-msg">검사실 투표</p><p class="mute">투표 ${P.sub[0]}/${P.sub[1]}</p>`+voteForm();
   h+=hostBar();
-  const key=JSON.stringify([h.length,P&&P.ph,P&&P.sub,M&&M.log.length,sentPh,join,me.nick,!!room,!!H,startErr,hostErr,P&&P.seats]);
+  if(S()&&inGame()&&P.phase!=='end'&&s&&s.st==='alive')h+=`<div class="hostbar"><div class="row"><button id="s_stop" class="ghost">게임 중단에 찬성</button><span class="mute">${esc(noteMsg||'살아 있는 사람 과반이 찬성하면 게임이 중단돼요.')}</span></div></div>`;
+  const key=JSON.stringify([h.length,P&&P.ph,P&&P.sub,M&&M.log.length,sentPh,join,me.nick,!!room,!!H,startErr,hostErr,noteMsg,P&&P.seats]);
   if(key===panelKey&&document.activeElement&&$('#panel').contains(document.activeElement))return;
   panelKey=key;$('#panel').innerHTML=h;
 }
@@ -547,17 +359,18 @@ document.addEventListener('click',async e=>{
   if(id==='b_join'){join=!join;myPresence();render()}
   else if(id==='b_nick'){me.nick='';join=false;saveMe();myPresence();render()}
   else if(id==='b_host'){await becomeHost()}
-  else if(id==='b_resume'){const sv=LS.get('fc_host');H={keys:sv.keys,G:sv.G,box:{},seen:{},auto:null};if(H.G.deadline)H.G.deadline=Date.now()+(H.G.phase==='day'?DAY_MS:30000);hostPush();render()}
+  else if(id==='b_resume'){const sv=LS.get('fc_host');H={keys:sv.keys,G:sv.G,box:{},seen:{},auto:null};if(H.G.deadline)H.G.deadline=Date.now()+(H.G.phase==='day'?E.DAY_MS:30000);hostPush();render()}
   else if(id==='b_drop'){LS.del('fc_host');render()}
   else if(id==='h_suggest'){
-    const n=joinedPlayers().length,f=cfg.forks==='auto'?(n<=7?1:2):+cfg.forks;
-    let normals=Math.max(2,Math.min(7,Math.round(n*0.3)));let cakes=Math.min(7,n-f-normals);if(cakes<1)cakes=1;normals=n-f-cakes;
-    const pri=['carrot','display','choco','crepe','birthday','green','fruit'];cfg.types=pri.slice(0,Math.max(1,cakes));LS.set('fc_cfg',cfg);startErr=n<6?`지금 ${n}명이에요. 6명 이상 모이면 시작할 수 있어요.`:'';render();
+    const n=joinedCount();cfg.types=E.suggestTypes(n,cfg.forks);LS.set('fc_cfg',cfg);startErr=n<6?`지금 ${n}명이에요. 6명 이상 모이면 시작할 수 있어요.`:'';render();
   }
+  else if(id==='h_start'&&S()){startErr='';room.send({t:'start',cfg})}
   else if(id==='h_start'){startErr=hostStartWith(joinedPlayers(),cfg)||'';if(!startErr)hostPush();render()}
   else if(id==='h_next'){advance()}
-  else if(id==='h_end'){if(H){H.G.phase='end';H.G.win='none';H.G.deadline=0;publog('진행자가 게임을 중단했습니다.');hostPush()}}
-  else if(id==='h_new'){H.G={gid:rid(),phase:'lobby',day:0,log:[],subs:{}};H.box={};H.seen={};LS.del('fc_host');hostPush();render()}
+  else if(id==='h_end'){if(H){E.abort(H.G);hostPush()}}
+  else if(id==='s_reset'||id==='s_stop'){if(S())room.send({t:'reset'})}
+  else if(id==='s_skip'){sendAction({skip:true})}
+  else if(id==='h_new'){H.G=E.lobby();H.box={};H.seen={};LS.del('fc_host');hostPush();render()}
   else if(id==='f_go'){
     if(P.phase==='vote')sendAction({vote:+draft.vote||0});
     else sendAction({t:+draft.t||0,green:!!draft.green,carrot:!!draft.carrot,sil:+draft.sil||0,heal:!!draft.heal,copy:draft.copy||''});
@@ -574,7 +387,7 @@ document.addEventListener('submit',e=>{
   const v=$('#nickIn').value.trim().slice(0,12);if(!v)return;me.nick=v;saveMe();myPresence();render();
 });
 /* 자체 서버(server.js) 연결: claude.ai 밖에서 열렸을 때 room과 같은 모양으로 동작 */
-function wsRoom(){
+function wsRoom(secret,onHello){
   const rname=new URLSearchParams(location.search).get('room')||'main';
   let ws=null,myPeer=null,pres={},conn=false,seq=0,snap=Object.freeze([]);
   const peersMap=new Map(),tl={},pl=[],cl=[],acks=new Map();
@@ -584,9 +397,10 @@ function wsRoom(){
   const raw=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
   function connect(){
     ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+encodeURIComponent(rname));
+    ws.onopen=()=>raw({t:'auth',secret});
     ws.onmessage=e=>{
       let m;try{m=JSON.parse(e.data)}catch(x){return}
-      if(m.t==='hello'){myPeer=m.peer;peersMap.clear();for(const p of m.peers||[])peersMap.set(p.peer,mk(p.peer,p.presence));peersMap.set(myPeer,mk(myPeer,pres));raw({t:'presence',p:pres});fireConn(true);firePeers([...peersMap.values()])}
+      if(m.t==='hello'){myPeer=m.peer;if(onHello)onHello(m.pid);peersMap.clear();for(const p of m.peers||[])peersMap.set(p.peer,mk(p.peer,p.presence));peersMap.set(myPeer,mk(myPeer,pres));raw({t:'presence',p:pres});fireConn(true);firePeers([...peersMap.values()])}
       else if(m.t==='p'){const j=!peersMap.has(m.peer);const p=mk(m.peer,m.peer===myPeer?pres:m.presence);peersMap.set(m.peer,p);firePeers(j?[p]:[])}
       else if(m.t==='left'){peersMap.delete(m.peer);firePeers([])}
       else if(m.t==='msg'){const msg={peer:m.peer,by:null,isMe:m.peer===myPeer,sameTab:m.peer===myPeer,kind:'viewer',guest:false,topic:m.topic,data:m.data};for(const f of tl[m.topic]||[]){try{f(msg)}catch(x){}}}
@@ -595,7 +409,7 @@ function wsRoom(){
     ws.onclose=()=>{fireConn(false);for(const a of acks.values())a.rej({code:'upstream_error'});acks.clear();setTimeout(connect,2000)};
   }
   connect();
-  return{ws:true,name:rname,
+  return{ws:true,name:rname,send:raw,
     emit(topic,data){if(!conn)return Promise.resolve();const id=++seq;return new Promise((res,rej)=>{acks.set(id,{res,rej});raw({t:'emit',id,topic,data})})},
     on(t,f){(tl[t]=tl[t]||[]).push(f);return()=>{tl[t]=tl[t].filter(x=>x!==f)}},
     presence(patch){const n={...pres};for(const k in patch){if(patch[k]===null)delete n[k];else n[k]=patch[k]}pres=n;if(myPeer){peersMap.set(myPeer,mk(myPeer,pres));firePeers([])}raw({t:'presence',p:pres});return Promise.resolve()},
@@ -609,12 +423,18 @@ let lastPh=null;
 function watchPhase(){if(P&&P.ph!==lastPh){lastPh=P.ph;draft={};if(sentPh!==P.ph)sentPh=null;panelKey=''}}
 
 async function start(){
-  if(!SUB){render();return}
-  if(!me.keys){try{me.keys=await genKeys();saveMe()}catch(e){}}
   render();
   try{room=window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){room=null}
-  if(!room&&!window.claude&&/^https?:$/.test(location.protocol)&&'WebSocket' in window)room=wsRoom();
+  if(!room&&!window.claude&&/^https?:$/.test(location.protocol)&&'WebSocket' in window)room=wsRoom(me.secret,pid=>{me.pid=pid;panelKey='';myPresence();render()});
   if(!room){$('#conn').textContent='오프라인';render();return}
+  if(!room.ws){
+    if(!SUB){room=null;render();return}
+    if(!me.keys){try{me.keys=await genKeys();saveMe()}catch(e){}}
+  }else{
+    room.on('me',m=>{if(!P||!m.data||m.data.g===P.g){M=m.data;render()}});
+    room.on('err',m=>{startErr=String(m.data||'');panelKey='';render()});
+    room.on('note',m=>{noteMsg=String(m.data||'');panelKey='';render()});
+  }
   const where=room.ws&&room.name!=='main'?` · 방 ${room.name}`:'';
   room.onConnection(c=>{$('#conn').textContent=c?'온라인 · 연결됨'+where:'연결 끊김 — 다시 연결 중…'},()=>{$('#conn').textContent='연결할 수 없음'});
   room.on('pub',m=>{if(m.kind!=='viewer')return;onPub(m).then(()=>{watchPhase();render()})});
@@ -623,7 +443,7 @@ async function start(){
   myPresence();
   render();
 }
-window.FC={hostStartWith,resolveNight,resolveVote,advance,setH:h=>{H=h},getH:()=>H,seal,unseal,keyFor,genKeys};
+window.FC={E,getH:()=>H};
 start();
 }
 </script>
