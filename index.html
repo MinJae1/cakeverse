@@ -99,7 +99,7 @@ label{display:block}
     <summary>규칙 요약</summary>
     <p>만든이: 여시는 이사중 내별빛 · 6~16명 · 밤 → 낮 순서 · 낮 토론 5분(연장 없음) 후 검사할 번호를 투표합니다. 모든 케이크가 죽으면 포크 승, 모든 포크가 죽거나 체포되면 케이크 승.</p>
     <dl id="ruleList"></dl>
-    <p class="mute">진행: Render 서버 버전은 진행자 없이 서버가 판정과 시간 진행을 맡고, claude.ai 버전은 한 사람이 진행을 맡습니다. 이 페이지에서 정한 세부 처리: 밤은 90초(모두 제출하면 바로 넘어감), 투표는 60초. 투표 동률이면 검사 없이 밤으로. 낮 토론은 살아 있는 모두가 '토론 끝내기'에 찬성하면 바로 투표로 넘어갑니다. 과일 케이크의 복사 능력은 두 번째 밤부터 쓸 수 있고, 녹차·당근·초코 같은 1회 능력도 같은 규칙. 사망 공지에는 정체가 나오지 않으며, 게임이 끝나면 모두 공개됩니다.</p>
+    <p class="mute">진행: Render 서버 버전은 진행자 없이 서버가 판정과 시간 진행을 맡고, claude.ai 버전은 한 사람이 진행을 맡습니다. 이 페이지에서 정한 세부 처리: 밤은 90초(모두 제출하면 바로 넘어감), 투표는 60초. 투표 동률이면 검사 없이 밤으로. 낮 토론은 살아 있는 모두가 '토론 끝내기'에 찬성하면 바로 투표로 넘어갑니다. 과일 케이크는 게임이 시작되는 첫 밤에 복사할 능력을 고르고 그 밤부터 바로 씁니다(안 고르면 무작위). 녹차·당근·초코 같은 1회 능력도 복사한 경우 똑같이 씁니다. 사망 공지에는 정체가 나오지 않으며, 게임이 끝나면 모두 공개됩니다.</p>
   </details>
 </section>
 <script src="engine.js"></script>
@@ -261,7 +261,7 @@ function seatOpts(filter,cur,blank){
   const o=(P.seats||[]).filter(s=>s.st==='alive'&&filter(s));
   return(blank?`<option value="">${blank}</option>`:'<option value="">번호 선택</option>')+o.map(s=>`<option value="${s.n}" ${+cur===s.n?'selected':''}>${s.n}번 ${esc(s.nick)}</option>`).join('');
 }
-const mhas=ab=>M&&(M.type===ab||M.i.copy===ab);
+const mhas=ab=>M&&(M.type===ab||M.i.copy===ab||M.type==='fruit'&&!M.i.copy&&draft.copy===ab);
 function nightForm(){
   const s=mySeat();
   if(!M)return'<p>비밀 역할 정보를 받는 중이에요…</p>';
@@ -276,8 +276,8 @@ function nightForm(){
     if(mhas('green')&&!M.i.used.green)h+=`<label class="check"><input type="checkbox" id="f_green" ${d.green?'checked':''}><span>녹차의 공지 (1회) — 이번에 관찰한 번호를 지목한 사람들을 전체 공지</span></label>`;
     if(mhas('carrot')&&!M.i.used.carrot)h+=`<label class="check"><input type="checkbox" id="f_carrot" ${d.carrot?'checked':''}><span>눈 마주치기 (1회) — 나 자신을 관찰할 때, 나를 보는 사람들의 정체 확인</span></label>`;
     if(mhas('choco')&&!M.i.used.choco)h+=`<label>입 막을 번호 (1회, 선택)<select id="f_sil">${seatOpts(()=>true,d.sil,'쓰지 않음')}</select></label>`;
-    if(M.i.copy==='display'&&M.i.heals>0)h+=`<label class="check"><input type="checkbox" id="f_heal" ${d.heal?'checked':''}><span>관찰 대상을 보호 (남은 ${M.i.heals}회, 같은 번호 연속 불가)</span></label>`;
-    if(M.type==='fruit'&&!M.i.copy&&P.day===1)h+=`<label>복사할 능력 (두 번째 밤부터 적용)<select id="f_copy"><option value="">선택</option>${(M.i.opts||[]).map(t=>`<option value="${t}" ${d.copy===t?'selected':''}>${CAKES[t].name}</option>`).join('')}</select></label>`;
+    if(M.type==='fruit'&&!M.i.copy&&P.day===1)h=`<label>복사할 능력 (이번 밤부터 바로 적용, 안 고르면 무작위)<select id="f_copy"><option value="">선택</option>${(M.i.opts||[]).map(t=>`<option value="${t}" ${d.copy===t?'selected':''}>${CAKES[t].name}</option>`).join('')}</select></label>`+h;
+    if((M.i.copy==='display'&&M.i.heals>0)||(M.type==='fruit'&&!M.i.copy&&d.copy==='display'))h+=`<label class="check"><input type="checkbox" id="f_heal" ${d.heal?'checked':''}><span>관찰 대상을 보호 (남은 ${M.i.copy?M.i.heals:2}회, 같은 번호 연속 불가)</span></label>`;
   }else{
     if(!M.i.used.check)h+=`<label>정체를 확인할 번호 (딱 1회, 선택)<select id="f_t">${seatOpts(x=>x.n!==s.n,d.t,'이번 밤은 확인하지 않음')}</select></label><p class="mute">포크를 찾으면 포크가 됩니다. 생일 케이크를 찾으면 그 번호가 전체 공지돼요.</p>`;
     else h+='<p>이번 밤은 할 일이 없습니다. 잠들기를 눌러 주세요.</p>';
@@ -378,7 +378,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('change',e=>{
   const el=e.target;if(!el||!el.id&&!el.classList.contains('h_type'))return;
-  if(el.id.startsWith('f_')){const k=el.id.slice(2);draft[k]=el.type==='checkbox'?el.checked:el.value}
+  if(el.id.startsWith('f_')){const k=el.id.slice(2);draft[k]=el.type==='checkbox'?el.checked:el.value;if(k==='copy')render()}
   else if(el.id==='h_forks'){cfg.forks=el.value;LS.set('fc_cfg',cfg)}
   else if(el.classList.contains('h_type')){cfg.types=[...document.querySelectorAll('.h_type:checked')].map(x=>x.value);LS.set('fc_cfg',cfg)}
 });

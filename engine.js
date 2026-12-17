@@ -4,7 +4,7 @@
 const CAKES = {
   green: { name: '녹차 케이크', d: '단 하루, 관찰한 번호를 지목한 번호들을 전체 공지합니다. 낮 검사에서 1회 일반인으로 나옵니다.' },
   choco: { name: '초코 케이크', d: '단 하루, 한 명의 입을 막아 낮 토론을 금지합니다. 초코 케이크를 먹은 포크는 다음 밤을 쉽니다.' },
-  fruit: { name: '과일 케이크', d: '첫 밤에 다른 케이크의 특수 능력 하나를 골라 복사합니다. (디스플레이 복사 시 수동 보호 2회, 녹차 복사 시 공지만 가능하고 검사엔 케이크로 나옴)' },
+  fruit: { name: '과일 케이크', d: '게임이 시작되면(첫 밤) 다른 케이크의 특수 능력 하나를 골라 복사하고, 그 밤부터 바로 씁니다. (디스플레이 복사 시 수동 보호 2회, 녹차 복사 시 공지만 가능하고 검사엔 케이크로 나옴)' },
   crepe: { name: '크레이프 케이크', d: '층층이 쌓여 한 번에 죽지 않습니다. 첫 공격은 알림 없이 버팁니다.' },
   birthday: { name: '생일 케이크', d: '포크에게 먹히면 포크에 대한 힌트가 공개됩니다.' },
   display: { name: '디스플레이 케이크', d: '매일 밤 한 명을 보호하며 관찰합니다. 같은 번호 연속 보호 금지, 자기 보호는 2번까지.' },
@@ -73,6 +73,12 @@ function startNight(G, k) { G.phase = 'night'; G.day = k; G.subs = {}; G.sil = 0
 function startDay(G) { G.phase = 'day'; G.subs = {}; G.deadline = Date.now() + DAY_MS; publog(G, `— ${G.day}일차 낮, 토론 5분.`); }
 function startVote(G) { G.phase = 'vote'; G.subs = {}; G.deadline = Date.now() + VOTE_MS; publog(G, '— 검사실 투표를 시작합니다.'); }
 
+// 과일 케이크: 첫 밤에 고른 능력을 그 밤 판정 전에 바로 적용. 고르지 않았으면 무작위로 정해 줌.
+function setCopy(G, s, pick) {
+  const rnd = !pick; if (rnd) pick = G.copyOpts[Math.floor(Math.random() * G.copyOpts.length)];
+  s.copy = pick; if (pick === 'crepe') s.layers = 1; if (pick === 'display') s.heals = 2;
+  plog(G, s, `${CAKES[pick].name}의 능력을 복사했습니다${rnd ? ' (고르지 않아 무작위로 정해짐)' : ''}.`);
+}
 function resolveNight(G) {
   const k = G.day, alive = G.seats.filter(s => s.alive);
   const ok = t => { const v = G.seats.find(s => s.n === t); return v && v.alive ? v : null; };
@@ -84,6 +90,7 @@ function resolveNight(G) {
       if (s.restNow) { plog(G, s, '포만감에 이번 밤은 쉬었습니다.'); continue; }
       if (ok(t) && t !== s.n && t !== s.partner) { forks.push([s, t]); mark(s.n, t); } else plog(G, s, '아무도 지목하지 않았습니다.');
     } else if (s.role === 'cake') {
+      if (s.type === 'fruit' && !s.copy && k === 1) setCopy(G, s, G.copyOpts.includes(a.copy) ? a.copy : null);
       let ot = ok(t) ? t : 0;
       if (s.type === 'display' && ot) {
         if (ot === s.lastProt || (ot === s.n && s.selfLeft <= 0)) ot = 0;
@@ -97,7 +104,6 @@ function resolveNight(G) {
       if (has(s, 'green') && !s.used.green && a.green && ot) { s.used.green = 1; green.push([s, ot]); }
       if (has(s, 'carrot') && !s.used.carrot && a.carrot && ot === s.n) { s.used.carrot = 1; eyes.push(s); }
       if (has(s, 'choco') && !s.used.choco && ok(+a.sil)) { s.used.choco = 1; sil = +a.sil; mark(s.n, sil); plog(G, s, `${sil}번의 입을 막았습니다.`); }
-      if (s.type === 'fruit' && !s.copy && k === 1 && G.copyOpts.includes(a.copy)) s.pendCopy = a.copy;
     } else {
       if (!s.used.check && ok(t) && t !== s.n) { checks.push([s, t]); mark(s.n, t); }
     }
@@ -142,7 +148,6 @@ function resolveNight(G) {
   }
   const ann = [];
   for (const [s, t] of green) { const w = [...(tg[t] || [])].filter(x => x !== s.n).sort((a, b) => a - b); ann.push(`녹차 케이크의 공지: ${t}번을 지목한 번호는 ${w.length ? w.join(', ') + '번' : '없습니다'}.`); }
-  for (const s of G.seats) if (s.pendCopy) { s.copy = s.pendCopy; delete s.pendCopy; if (s.copy === 'crepe') s.layers = 1; if (s.copy === 'display') s.heals = 2; plog(G, s, `${CAKES[s.copy].name}의 능력을 복사했습니다.`); }
   for (const [s, t] of checks) {
     if (!s.alive) continue;
     s.used.check = 1; const v = seat(G, t);
